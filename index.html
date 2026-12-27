@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>פרצופים למשקפיים</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0d12;color:#f2f2f7;font:16px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:0 16px 40px}
+h1{font-size:26px;margin:20px 0 8px}
+.top{position:sticky;top:0;background:#0d0d12;padding:8px 0 12px;z-index:1}
+canvas{display:block;width:100%;background:#17171f;border-radius:10px}
+#big{border-radius:14px}
+button{font:inherit;color:inherit;background:#262633;border:1px solid #44445a;border-radius:10px;min-height:46px;padding:8px 14px;cursor:pointer}
+button:focus-visible{outline:3px solid #35e6ff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+#connect{background:#35e6ff;color:#06222a;border-color:#35e6ff;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#status{margin:10px 0 0;min-height:24px}
+label{display:flex;gap:12px;align-items:center;margin-top:8px}
+input{flex:1;min-height:32px;accent-color:#35e6ff}
+#faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;margin-top:8px}
+#faces button{padding:8px;text-align:center}
+#faces button[aria-pressed=true]{border-color:#35e6ff;box-shadow:0 0 0 2px #35e6ff}
+#faces canvas{margin-bottom:6px}
+small{color:#b4b4c6;display:block;margin-top:16px;font-size:14px}
+</style>
+</head>
+<body><main>
+<h1>פרצופים למשקפיים</h1>
+<div class="top">
+  <canvas id="big" width="720" height="240" role="img"></canvas>
+  <p id="status" aria-live="polite">לא מחובר. סגרו את Shining, הדליקו את המשקפיים ולחצו על התחברות.</p>
+  <div class="row">
+    <button id="connect">התחברות</button>
+    <button id="all">לא מופיע ברשימה?</button>
+    <button id="keep" disabled>שמירה וניתוק</button>
+    <button id="off" disabled>ניתוק</button>
+  </div>
+  <label>בהירות <input id="light" type="range" min="1" max="100" value="50"></label>
+</div>
+<div id="faces"></div>
+<small>דף לא רשמי. הוא שולח רק פקודות ציור, בהירות ושמירה, ולא נוגע בתוכנה של המשקפיים.</small>
+</main>
+<script>
+const W = 36, H = 12;
+const COLORS = {r:'#ff0000', y:'#ffb400', w:'#ffffff', p:'#ff2080', g:'#00ff30', c:'#00d0ff', v:'#9020ff', b:'#0040ff'};
+const E = '.'.repeat(18);
+
+// Each face is the left half, 18 wide and 12 high. The right half is its mirror unless given.
+const FACES = [
+['מבט זועם',['..rr..............','..rrrr............','..rrrrrr..........','..rrrrrrrr........','..rrrrrrrrrr......','..rrrryyrrrrrr....','..rrrryyyrrrrrr...','...rrrryyrrrrr....','....rrrrrrrrr.....','......rrrrr.......',E,E]],
+['עיני חתול',[E,'......gg.gg.......','....gggg.gggg.....','...ggggg.ggggg....','..ggggg...ggggg...','..ggggg...ggggg...','..ggggg...ggggg...','...ggggg.ggggg....','....gggg.gggg.....','......gg.gg.......',E,E]],
+['סורק רובוטי',[E,E,E,'..bbbbbbbbbbbbbbbb','.b..............rr','.b.c.c.c.c.c..rrrr','.b.c.c.c.c.c..rrrr','.b..............rr','..bbbbbbbbbbbbbbbb',E,E,E]],
+['תקלת מערכת',null],
+['מהופנט',['....vvvvvvvvvv....','.............v....','....vvvvvvvv.v....','....v......v.v....','....v.vvvv.v.v....','....v.v..v.v.v....','....v.v....v.v....','....v.vvvvvv.v....','....v........v....','....vvvvvvvvvv....',E,E]],
+['נוקאאוט',[E,'....ww......ww....','....www....www....','.....www..www.....','......wwwwww......','.......wwww.......','......wwwwww......','.....www..www.....','....www....www....','....ww......ww....',E,E]],
+['מאוהב',[E,'....ppp...ppp.....','...ppppp.ppppp....','...pwwpppppppp....','...pwppppppppp....','....ppppppppp.....','.....ppppppp......','......ppppp.......','.......ppp........','........p.........',E,E]],
+['קריצה',[E,'......yyyyyy......','.....yyyyyyyy.....','....yyy....yyy....','....yy..ww..yy....','....yy..ww..yy....','....yy......yy....','....yyy....yyy....','.....yyyyyyyy.....','......yyyyyy......',E,E],
+         [E,E,'...........yyy....','........yyyy......','.....yyyy.........','...yyyy...........','.....yyyy.........','........yyyy......','...........yyy....',E,E,E]],
+['מסונוור',['........y.........','........y.........','.......yyy........','.......yyy........','...yyyyyyyyyyy....','.....yyyyyyy......','......yyyyy.......','.....yyyyyyy......','.....yyy.yyy......','....yy.....yy.....',E,E]],
+['בוכה',[E,E,'...cc........cc...','...ccc......ccc...','....cccccccccc....','......cccccc......','......bb..bb......','......bb..bb......','......bb..bb......','.......b...b......','......b...b.......',E]],
+['שמח',[E,E,'.......gggg.......','......gggggg......','.....ggg..ggg.....','....ggg....ggg....','...ggg......ggg...','...gg........gg...',E,'....p.p.p.........',E,E]],
+['סוללה נגמרת',[E,E,'....wwwwwwwwwwwwww','....w.............','....w.rrr.........','....w.rrr.........','....w.rrr.........','....w.rrr.........','....w.............','....wwwwwwwwwwwwww',E,E],
+             [E,E,'wwwwwwwwwwwwww....','.............w....','.............www..','...............w..','...............w..','.............www..','.............w....','wwwwwwwwwwwwww....',E,E]]
+];
+
+function errorRows() {
+  const L = {E:['11111','10000','10000','11110','10000','10000','11111'],
+             R:['11110','10001','10001','11110','10100','10010','10001'],
+             O:['01110','10001','10001','10001','10001','10001','01110']};
+  return Array.from({length: H}, (_, y) => (y < 2 || y > 8) ? E + E :
+    ('.' + [...'ERROR'].map(l => L[l][y - 2]).join('00')).replace(/1/g, 'r').replace(/0/g, '.').padEnd(W, '.'));
+}
+const grids = FACES.map(([, left, right]) => {
+  const rows = left ? left.map((l, i) => l + (right ? right[i] : [...l].reverse().join(''))) : errorRows();
+  return rows.map(r => [...r].map(ch => COLORS[ch] || '#000000')).flat();   // index = row * 36 + col
+});
+
+const $ = id => document.getElementById(id);
+const say = t => { $('status').textContent = t; };
+
+function draw(canvas, grid) {
+  const g = canvas.getContext('2d'), s = canvas.width / W;
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  grid.forEach((c, i) => {
+    const on = c !== '#000000';
+    g.fillStyle = on ? c : '#34343f';
+    g.beginPath();
+    g.arc((i % W + .5) * s, (Math.floor(i / W) + .5) * s, s * (on ? .4 : .12), 0, 7);
+    g.fill();
+  });
+}
+
+let chosen = 0;
+function choose(i) {
+  chosen = i;
+  draw($('big'), grids[i]);
+  $('big').setAttribute('aria-label', FACES[i][0]);
+  [...$('faces').children].forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+  paint();
+}
+FACES.forEach(([name], i) => {
+  const b = document.createElement('button'), c = document.createElement('canvas');
+  c.width = 288; c.height = 96;
+  draw(c, grids[i]);
+  b.append(c, name);
+  b.onclick = () => choose(i);
+  $('faces').append(b);
+});
+
+// ---- Bluetooth. Protocol as documented in github.com/aks3310/glasses-eyes ----
+const SERVICE = '0000fff0-0000-1000-8000-00805f9b34fb';
+const uuid = end => 'd44bc439-abfd-45a2-b575-9254161296' + end;
+const KEY = Uint8Array.from('32672f7974ad43451d9c6c894a0e8764'.match(/../g), h => parseInt(h, 16));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let device, cmd, pixels, ready = false, shown = null, busy = false, queue = Promise.resolve();
+
+// One 16-byte AES block: [length, ASCII name, values, zeros].
+async function command(name, value) {
+  const block = new Uint8Array(16);
+  block[0] = name.length + 1;
+  block.set(new TextEncoder().encode(name), 1);
+  block[name.length + 1] = value;
+  const key = await crypto.subtle.importKey('raw', KEY, 'AES-CBC', false, ['encrypt']);
+  const out = await crypto.subtle.encrypt({name: 'AES-CBC', iv: new Uint8Array(16)}, key, block);
+  return new Uint8Array(out).slice(0, 16);
+}
+// Writes go one at a time.
+function write(ch, data, fast) {
+  const run = queue.then(() => (fast && ch.properties.writeWithoutResponse) || !ch.properties.write
+    ? ch.writeValueWithoutResponse(data) : ch.writeValueWithResponse(data));
+  queue = run.catch(() => {});
+  return run;
+}
+const send = async (name, value) => write(cmd, await command(name, value));
+
+// Sends only the pixels that differ, 8 of one colour per packet. A newer choice takes over mid-way.
+async function paint() {
+  if (!ready || busy) return;
+  busy = true;
+  try {
+    for (;;) {
+      const goal = grids[chosen];
+      const first = goal.findIndex((c, i) => c !== shown[i]);
+      if (first < 0) break;
+      const color = goal[first], batch = [];
+      for (let i = first; i < goal.length && batch.length < 8; i++)
+        if (goal[i] === color && shown[i] !== color) batch.push(i);
+      const p = new Uint8Array(20);
+      p[0] = batch.length * 2 + 3;
+      p.set([1, 3, 5].map(k => parseInt(color.slice(k, k + 2), 16)), 1);
+      batch.forEach((i, n) => { p[4 + n * 2] = i % W; p[5 + n * 2] = Math.floor(i / W); });
+      await write(pixels, p, true);
+      batch.forEach(i => { shown[i] = color; });
+      await sleep(12);
+    }
+    say('מוצג על המשקפיים: ' + FACES[chosen][0]);
+  } catch (e) {
+    if (ready) say('השליחה נכשלה: ' + e.message);
+  } finally { busy = false; }
+}
+
+function buttons() {
+  $('connect').disabled = $('all').disabled = ready;
+  $('keep').disabled = $('off').disabled = !ready;
+}
+async function connect(showAll) {
+  if (!navigator.bluetooth) {
+    say('הדפדפן הזה לא תומך בבלוטות\'. באנדרואיד או במחשב פתחו ב-Chrome, באייפון באפליקציית Bluefy.');
+    return;
+  }
+  try {
+    device = await navigator.bluetooth.requestDevice(showAll
+      ? {acceptAllDevices: true, optionalServices: [SERVICE]}
+      : {filters: [{manufacturerData: [{companyIdentifier: 0x5254, dataPrefix: new Uint8Array([0, 0x41])}]}], optionalServices: [SERVICE]});
+  } catch (e) {
+    say(e.name === 'NotFoundError' ? 'לא נבחר מכשיר.' : 'החיפוש נכשל: ' + e.message);
+    return;
+  }
+  $('connect').disabled = $('all').disabled = true;
+  say('מתחבר…');
+  try {
+    device.ongattserverdisconnected = () => { if (ready) say('החיבור נותק. לחצו על התחברות.'); ready = false; buttons(); };
+    const service = await (await device.gatt.connect()).getPrimaryService(SERVICE);
+    cmd = await service.getCharacteristic(uuid('00'));
+    pixels = await service.getCharacteristic(uuid('0b'));
+    await (await service.getCharacteristic(uuid('01'))).startNotifications();
+    await sleep(2000);
+    // Drawing mode, cleared. Sent twice because the first can arrive too early.
+    await send('SMVEW', 1); await sleep(1000);
+    await send('SMVEW', 1); await sleep(500);
+    await send('LIGHT', +$('light').value); await sleep(150);
+    shown = Array(W * H).fill('#000000');
+    ready = true;
+    buttons();
+    paint();
+  } catch (e) {
+    if (device.gatt.connected) device.gatt.disconnect();
+    ready = false;
+    buttons();
+    say('החיבור נכשל: ' + e.message + '. כבו והדליקו את המשקפיים, ודאו ש-Shining סגורה ונסו שוב.');
+  }
+}
+async function leave(save) {
+  ready = false;
+  $('keep').disabled = $('off').disabled = true;
+  try { while (busy) await sleep(20); await sleep(150); await send('SMVEW', save ? 2 : 0); await sleep(500); } catch (e) { save = false; }
+  if (device.gatt.connected) device.gatt.disconnect();
+  buttons();
+  say(save ? 'נשלחה פקודת שמירה והחיבור נותק.' : 'החיבור נותק.');
+}
+$('connect').onclick = () => connect(false);
+$('all').onclick = () => connect(true);
+$('keep').onclick = () => leave(true);
+$('off').onclick = () => leave(false);
+let timer;
+$('light').oninput = () => {
+  clearTimeout(timer);
+  timer = setTimeout(() => { if (ready) send('LIGHT', +$('light').value).catch(e => say('שינוי הבהירות נכשל: ' + e.message)); }, 150);
+};
+choose(0);
+</script>
+</body></html>
