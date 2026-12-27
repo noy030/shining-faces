@@ -70,7 +70,7 @@ small{color:#b4b4c6;display:block;margin-top:16px;font-size:14px}
 </main>
 <script>
 const W = 36, H = 12;
-const COLORS = {r:'#ff0000', y:'#ffb400', w:'#ffffff', p:'#ff2080', g:'#00ff30', c:'#00d0ff', v:'#9020ff', b:'#0040ff'};
+const COLORS = {r:'#ff0000', y:'#ffb400', w:'#ffffff', p:'#ff2080', g:'#00ff30', c:'#00d0ff', v:'#9020ff', b:'#0040ff', o:'#ff5000'};
 const E = '.'.repeat(18);
 
 // Each face is the left half, 18 wide and 12 high. The right half is its mirror unless given.
@@ -109,6 +109,76 @@ const make = f => Array.from({length: W * H}, (_, i) => f(i % W, Math.floor(i / 
 const rnd = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 const eyeX = x => (x < 18 ? x - 8.5 : x - 26.5);   // distance from the centre of the nearer eye
 const at = (g, x, y) => (x < 0 || y < 0 || x >= W || y >= H ? OFF : g[y * W + x]);
+
+// More faces, drawn by a function or by rows of letters (18 wide, repeated or mirrored on the right).
+const inward = x => (x < 18 ? x - 8.5 : 26.5 - x);   // like eyeX, but positive is always towards the nose
+const sprite = (rows, mirror) => (x, y) => COLORS[rows[y]?.[x < 18 ? x : mirror ? 35 - x : x - 18]];
+const disc = (x, y, cx, cy, r) => Math.hypot(x - cx, y - cy) < r;
+const SPIDER = [[8.5, 5.5, 2.8], [13.5, 2, 1.6], [3.2, 2.2, 1.4], [14.2, 7.6, 1.4]];
+const spider = shut => (x, y) => {
+  for (const [k, [cx, cy, r]] of SPIDER.entries()) for (const side of [0, 1]) {
+    const c = side ? 35 - cx : cx;
+    if (!disc(x, y, c, cy, r)) continue;
+    if (shut(k * 2 + side)) return Math.abs(y - cy) < .6 && '#600000';
+    return k === 0 && x === Math.floor(c) - 1 && y === 4 ? COLORS.w : COLORS.r;
+  }
+};
+const giant = (px, py) => (x, y) => {
+  if (((x - 17.5) / 12) ** 2 + ((y - 4.7) / 5) ** 2 > 1) return;
+  if (disc(x, y, 17.5 + px, 4.7 + py, 1.7)) return OFF;
+  return disc(x, y, 17.5 + px, 4.7 + py, 3.6) ? COLORS.g : COLORS.w;
+};
+const jaws = open => (x, y) => {   // open: 0 to 4 rows between the teeth
+  if (x < 2 || x > 33) return;
+  const tooth = 3 - Math.abs((x - 2) % 6 - 2.5), top = Math.floor((4 - open) / 2), up = y - 1 - top, down = 9 - top - y;
+  if (up === -1 || down === -1) return COLORS.r;
+  return ((up >= 0 && up < tooth) || (down >= 0 && down < 3 - Math.abs((x + 1) % 6 - 2.5))) && COLORS.w;
+};
+const MORE = [
+['עין ענקית', giant(0, 0)],
+['שלוש עיניים', (x, y) => {
+  for (const [cx, cy, r] of [[17.5, 3.5, 3.6], [6.5, 6, 4.4], [28.5, 6, 4.4]])
+    if (disc(x, y, cx, cy, r)) return disc(x, y, cx, cy, 1.6) ? COLORS.v : COLORS.w;
+}],
+['חייזר', (x, y) => {
+  const dx = inward(x), dy = y - 5, u = dx * .87 + dy * .5, v = dy * .87 - dx * .5;
+  return (u / 7) ** 2 + (v / 3.2) ** 2 < 1 && (disc(u, v, -3, -1, 1.2) ? COLORS.w : COLORS.g);
+}],
+['עכביש', spider(() => false)],
+['פה מפלצתי', jaws(2)],
+['רוח רפאים', sprite(['......wwwww.......','.....wwwwwww......','....wwwwwwwww.....','....wbbwwwbbw.....','....wbbwwwbbw.....','....wwwwwwwww.....','....wwwwbwwww.....','....wwwwwwwww.....','....wwwwwwwww.....','....w.ww.ww.w.....'])],
+['דלעת', sprite(['........o.........','.......ooo........','......ooooo.......','.....ooooooo......','....ooooooooo.....','..................','..o...............','..ooo..ooo..oooooo','....oooooooooooo..','......ooo..ooo....'], true)],
+['עיני כסף', sprite(['........g.........','.....ggggggg......','....gg..g.........','....gg..g.........','.....ggggggg......','........g..gg.....','........g..gg.....','....gggggggg......','........g.........'])],
+['מבולבל', sprite(['.....yyyyyy.......','....yy....yy......','..........yy......','.........yy.......','.......yyy........','.......yy.........','..................','.......yy.........','.......yy.........'])],
+['פרחים', (x, y) => {
+  const dx = eyeX(x), dy = y - 5.5, r = Math.hypot(dx, dy);
+  return r < 1.7 ? COLORS.y : r < 4 + 1.9 * Math.cos(6 * Math.atan2(dy, dx)) && COLORS.p;
+}],
+['ברקים', sprite(['.........yyyy.....','........yyyy......','.......yyyy.......','......yyyy........','.....yyyyyyyy.....','.........yyy......','........yyy.......','.......yyy........','......yyy.........','.....yy...........'], true)],
+['ירח וכוכב', (x, y, i) => x < 18 ? disc(x, y, 8.5, 5, 5.4) && !disc(x, y, 11, 4, 4.4) && COLORS.y : face('מסונוור')[i] !== OFF && COLORS.c],
+['ישנוני', (x, y) => {
+  const dx = eyeX(x);
+  if (y === 5) return Math.abs(dx) < 6 && COLORS.v;
+  return y > 5 && disc(dx, y, 0, 5, 5.3) && (Math.abs(dx) < 2 && y < 9 ? COLORS.b : COLORS.w);
+}],
+['פוזל', (x, y) => disc(eyeX(x), y, 0, 5, 5.2) && (disc(inward(x), y, 2.5, 5, 1.9) ? COLORS.r : COLORS.w)],
+['כפות חתול', (x, y) => {
+  const dx = eyeX(x);
+  return ((dx / 3.6) ** 2 + ((y - 7.5) / 2.6) ** 2 < 1 || [[-4.5, 4], [-1.5, 1.5], [1.5, 1.5], [4.5, 4]].some(([a, b]) => disc(dx, y, a, b, 1.5))) && COLORS.p;
+}],
+['משקפי שמש', (x, y) => {
+  const dx = Math.abs(eyeX(x));
+  if (y === 1) return x > 0 && x < 35 && COLORS.c;
+  if (y < 1 || y > 8 || dx > (y > 7 ? 4.5 : y > 6 ? 5.5 : 6.5)) return;
+  return dx > 6 || y === 8 || (y === 7 && dx > 5) ? COLORS.c : [0, 1, 3].includes(x % 18 + y - 9) ? COLORS.w : '#000040';
+}],
+['רובוט מקולקל', (x, y, i) => {
+  if (x > 17) return face('נוקאאוט')[i] !== OFF && COLORS.r;
+  const d = Math.max(Math.abs(x - 8.5), Math.abs(y - 5.5));
+  return (d < 1 || (d > 3 && d < 5)) && COLORS.c;
+}]
+];
+MORE.forEach(([name, f]) => { FACES.push([name]); grids.push(make(f)); });
 
 // Each animation: name, milliseconds per frame, picture for frame n.
 const ANIMS = [
@@ -176,6 +246,59 @@ const ANIMS = [
   if (r < 3.6 || r > 5.4) return;
   const a = (n / 16 - Math.atan2(dy, dx) / (2 * Math.PI) + 100000) % 1;
   return a < .3 ? COLORS.c : a < .6 && '#004050';
+})],
+['עין ענקית מסתכלת', 120, n => {
+  const stops = [[0, 0], [-6, 0], [-6, 0], [0, -1], [6, 0], [6, 0], [0, 1]], k = Math.floor(n / 9) % 7, t = Math.min(1, n % 9 / 3);
+  const a = stops[k], b = stops[(k + 1) % 7];
+  return make(giant(Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t)));
+}],
+['עכביש ממצמץ', 160, n => make(spider(k => rnd(k + 1, Math.floor(n / 2)) < .13))],
+['פה לועס', 190, n => make(jaws([4, 4, 2, 0, 0, 2][n % 6]))],
+['אש', 170, n => make((x, y) => {
+  const h = 3 + 3 * rnd(x, n) + 2.5 * rnd(Math.floor(x / 3) + 70, Math.floor(n / 2)), up = 11 - y;
+  return up < h && (up < h * .35 ? COLORS.y : up < h * .7 ? COLORS.o : COLORS.r);
+})],
+['סליים נוזל', 150, n => make((x, y) => {
+  const dx = Math.abs(eyeX(x)), m = n % 60, half = Math.sqrt(Math.max(0, 20 - dx * dx));
+  if (dx > 4.5) return;
+  const drip = m < 45 ? Math.max(0, m / 5 - rnd(x) * 6) : 0;
+  if (dx < 1.5 && y > 2 && y < 6) return OFF;
+  return y >= 4 - half && y <= 4 + half + drip && COLORS.g;
+})],
+['דופק', 60, n => {
+  const line = x => [5, 5, 5, 4, 5, 5, 7, 1, 9, 5, 5, 4, 4, 5, 5, 5, 5, 5][x % 18], head = n % 42;
+  return make((x, y) => {
+    if (x === head) return Math.abs(y - line(x)) < 1 && COLORS.w;
+    if (x > head && x < head + 6) return;
+    const a = line(x), b = line(x + 17);
+    return y >= Math.min(a, b) && y <= Math.max(a, b) && COLORS.g;
+  });
+}],
+['נחש', 80, n => make((x, y) => {
+  if (x < 1 || x > 34 || y > 8 || (x > 1 && x < 34 && y > 0 && y < 8)) return;
+  const at82 = y === 0 ? x - 1 : x === 34 ? 33 + y : y === 8 ? 41 + 34 - x : 82 - y;
+  const d = ((n - at82) % 82 + 82) % 82;
+  return d === 0 ? COLORS.w : d < 16 && (d % 4 < 2 ? COLORS.g : COLORS.y);
+})],
+['דגים', 130, n => {
+  const FISH = ['o..ooo.', 'oooowoo', '.oooooo', 'oooooo.', 'o..oo..'];
+  return make((x, y) => {
+    for (const [k, [row, start]] of [[0, 0], [6, 22]].entries()) {
+      const fx = x - ((n + start) % 46 - 8), c = FISH[y - row]?.[fx];
+      if (c && c !== '.') return c === 'o' && k ? COLORS.c : COLORS[c];
+    }
+    return (x === 5 || x === 29) && (y + n + x) % 12 === 0 && '#3060a0';
+  });
+}],
+['קשת בענן', 300, n => make((x, y) => {
+  const d = Math.floor(Math.hypot(eyeX(x), y - 8) - 1);
+  return y < 9 && d > 0 && d < 7 && [COLORS.r, COLORS.o, COLORS.y, COLORS.g, COLORS.c, COLORS.v][(6 - d + n) % 6];
+})],
+['כדורים קופצים', 70, n => make((x, y) => {
+  for (const [k, c] of [COLORS.p, COLORS.c, COLORS.y].entries()) {
+    const m = (n + k * 19) % 60, bx = 3 + (m < 30 ? m : 60 - m), by = 9 - Math.abs(Math.sin(n * .16 + k * 2)) * 7;
+    if (disc(x, y, Math.round(bx), Math.round(by), 2.3)) return c;
+  }
 })]
 ];
 
@@ -300,6 +423,14 @@ const WORDS = [
   ['סוד', 'סוד בדיחה סתם', item('קריצה', 'faces')],
   ['חתול', 'חתול מיאו cat', item('עיני חתול', 'faces')],
   ['מוזיקה', 'מוזיק =שיר =שירים מסיב לרקוד', item('אקולייזר')],
+  ['כסף', 'כסף עשיר מיליון', item('עיני כסף', 'faces')],
+  ['חייזר', 'חייזר חלל', item('חייזר', 'faces')],
+  ['מפלצת', 'מפלצ רעב לאכול', item('פה לועס')],
+  ['רוח', 'רפאים מפחיד', item('רוח רפאים', 'faces')],
+  ['אש', '=אש שריפה נשרף לשרוף', item('אש')],
+  ['עכביש', 'עכביש', item('עכביש ממצמץ')],
+  ['בלבול', '=למה מבולבל מוזר', item('מבולבל', 'faces')],
+  ['סערה', 'ברק ברקים סערה', item('ברקים', 'faces')],
   ['המתנה', 'חכה חכי רגע שנייה טוען', item('טוען')],
   ['חיפוש', 'איפה תסתכל תראה לאן', item('מסתכל לצדדים')]
 ];
