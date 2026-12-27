@@ -33,6 +33,8 @@ small{color:#b4b4c6;display:block;margin-top:16px;font-size:14px}
 .listen button[aria-pressed=true]{background:#35e6ff;color:#06222a;border-color:#35e6ff;font-weight:700}
 #bar{height:8px;border-radius:4px;background:#262633;margin-top:10px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#35e6ff}
+#dark{position:fixed;inset:0;z-index:9;background:#000;color:#3a3a44;display:grid;place-items:center;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#dark[hidden]{display:none}
 details{margin-top:10px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#35e6ff}
 dt{font-weight:700;margin-top:10px}
@@ -50,7 +52,8 @@ dd{margin:0;color:#c8c8d8}
   <div class="row">
     <button id="connect">התחברות</button>
     <button id="all">לא מופיע ברשימה?</button>
-    <button id="keep" disabled>שמירה וניתוק</button>
+    <button id="keep" disabled>שמירה למשקפיים</button>
+    <button id="pocket">מצב כיס</button>
     <button id="off" disabled>ניתוק</button>
   </div>
   <label>מהירות <input id="speed" type="range" min="25" max="200" value="100"></label>
@@ -76,9 +79,11 @@ dd{margin:0;color:#c8c8d8}
 <p>אלה התמונות והאנימציות המקוריות. הן שמורות במשקפיים עצמם, לכן אין כאן תצוגה מקדימה.</p>
 <div class="listen"><h2>תמונות</h2><div id="images" class="numbers"></div></div>
 <div class="listen"><h2>אנימציות</h2><div id="movies" class="numbers"></div></div>
-<small>אנימציה רצה כל עוד הדף פתוח והטלפון מחובר. "שמירה וניתוק" שומר תמונה אחת בלבד.</small>
+<small><b>שמירה למשקפיים:</b> הפרצוף או האנימציה שבחרתם נשמרים במשקפיים ורצים בלי הטלפון, בקצב איטי יותר. השמירה מחליפה ציורי DIY ששמורים בהם.</small>
+<small><b>מצב כיס:</b> מסך שחור שחסום למגע, כדי שההאזנה והאנימציות ימשיכו כשהטלפון בכיס. לא לוחצים על כפתור הכיבוי, כי נעילה עוצרת את הדף.</small>
 <small>דף לא רשמי. הוא שולח רק פקודות ציור, בהירות ושמירה, ולא נוגע בתוכנה של המשקפיים.</small>
 </main>
+<div id="dark" hidden><p>מצב כיס פועל<br>לחיצה ארוכה ליציאה</p></div>
 <script>
 const W = 36, H = 12;
 const COLORS = {r:'#ff0000', y:'#ffb400', w:'#ffffff', p:'#ff2080', g:'#00ff30', c:'#00d0ff', v:'#9020ff', b:'#0040ff', o:'#ff5000'};
@@ -445,9 +450,9 @@ setInterval(() => {
     const before = Math.floor(phase / chosen.ms);
     phase += dt * $('speed').value / 100;
     const n = Math.floor(phase / chosen.ms);
-    if (n !== before) { now = chosen.frame(n); draw($('big'), now); }
+    if (n !== before) { now = chosen.frame(n); if ($('dark').hidden) draw($('big'), now); }
   }
-  if (!calm) ITEMS.forEach(o => {
+  if (!calm && $('dark').hidden) ITEMS.forEach(o => {
     const n = o.ms && Math.floor(total / o.ms);
     if (!o.ms || n === o.n) return;
     o.n = n;
@@ -631,6 +636,7 @@ async function listenSounds() {
     source.connect(analyser);
     mic.getAudioTracks()[0].onended = () => stopListening('המיקרופון נותק.');
     heard('מקשיב…');
+    stayAwake();
     await sleep(1000);
     if (mine !== session) return;
     let ticks = 0;
@@ -688,6 +694,7 @@ function listenWords() {
     try { r.start(); } catch (e) { stopListening('ההאזנה נכשלה: ' + e.message); }
   };
   start();
+  stayAwake();
   timer2 = setInterval(() => react(IDLE, 99, 8000), 1000);
 }
 for (const [, stems, target] of WORDS) {
@@ -704,17 +711,24 @@ const SERVICE = '0000fff0-0000-1000-8000-00805f9b34fb';
 const uuid = end => 'd44bc439-abfd-45a2-b575-9254161296' + end;
 const KEY = Uint8Array.from('32672f7974ad43451d9c6c894a0e8764'.match(/../g), h => parseInt(h, 16));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let device, cmd, pixels, ready = false, shown = null, busy = false, queue = Promise.resolve();
+let device, cmd, pixels, upload, wanted = false, ready = false, shown = null, busy = false, queue = Promise.resolve();
 
+const aes = async (usage, data) => new Uint8Array(await crypto.subtle[usage]({name: 'AES-CBC', iv: new Uint8Array(16)},
+  await crypto.subtle.importKey('raw', KEY, 'AES-CBC', false, [usage]), data));
 // One 16-byte AES block: [length, ASCII name, values, zeros].
-async function command(name, value) {
+async function command(name, ...values) {
   const block = new Uint8Array(16);
-  block[0] = name.length + 1;
+  block[0] = name.length + values.length;
   block.set(new TextEncoder().encode(name), 1);
-  block[name.length + 1] = value;
-  const key = await crypto.subtle.importKey('raw', KEY, 'AES-CBC', false, ['encrypt']);
-  const out = await crypto.subtle.encrypt({name: 'AES-CBC', iv: new Uint8Array(16)}, key, block);
-  return new Uint8Array(out).slice(0, 16);
+  block.set(values, name.length + 1);
+  return (await aes('encrypt', block)).slice(0, 16);
+}
+// The browser only decrypts padded data, so a second block that decrypts to padding is added.
+async function answerText(block) {
+  const pad = (await aes('encrypt', block.map(b => b ^ 16))).slice(0, 16), both = new Uint8Array(32);
+  both.set(block); both.set(pad, 16);
+  const plain = await aes('decrypt', both);
+  return String.fromCharCode(...plain.slice(1, 1 + Math.min(15, plain[0])));
 }
 // Writes go one at a time.
 function write(ch, data, fast) {
@@ -723,7 +737,72 @@ function write(ch, data, fast) {
   queue = run.catch(() => {});
   return run;
 }
-const send = async (name, value) => write(cmd, await command(name, value));
+const send = async (name, ...values) => write(cmd, await command(name, ...values));
+
+// ---- Saving into the glasses, which then play the pictures alone, about two a second ----
+let saving = false, waiting = null;
+async function ask(want, job, ms = 3000) {
+  let clock;
+  const answer = new Promise((ok, no) => {
+    waiting = t => { if (t.startsWith(want)) ok(); else if (t.startsWith('ERROR')) no(new Error('המשקפיים החזירו שגיאה')); };
+    clock = setTimeout(() => no(new Error('המשקפיים לא ענו')), ms);
+  });
+  answer.catch(() => {});
+  try { await job(); await answer; } finally { clearTimeout(clock); waiting = null; }
+}
+function packPicture(grid) {   // 72 bytes of on/off by column, then a colour for each pixel by column
+  const out = new Uint8Array(72 + W * H * 3);
+  grid.forEach((c, i) => {
+    if (c === OFF) return;
+    const x = i % W, y = Math.floor(i / W);
+    out[2 * x + (y > 7 ? 1 : 0)] |= 128 >> (y % 8);
+    out.set([1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)), 72 + (x * H + y) * 3);
+  });
+  return out;
+}
+async function sendPicture(data, size) {
+  await ask('DATSOK', () => send('DATS', data.length >> 8, data.length & 255, 0, 72, 1));
+  for (let k = 0; k * size < data.length; k++) {
+    const part = data.slice(k * size, (k + 1) * size), packet = new Uint8Array(size + 2);
+    packet[0] = part.length + 1; packet[1] = k; packet.set(part, 2);
+    await ask('REOK', () => write(upload, packet, true), 2000);
+  }
+  await ask('DATCPOK', () => send('DATCP'), 5000);
+}
+async function saveToGlasses() {
+  if (!ready || saving) return;
+  if (mode) stopListening();
+  const target = chosen.name === LIVE_MUSIC.name || chosen.name === LIVE_VOICE.name ? IDLE : chosen;
+  const pictures = target.ms ? Array.from({length: 16}, (_, k) => target.frame(Math.round(k * 250 / target.ms))) : [target.frame(0)];
+  saving = builtin = true;
+  buttons();
+  let done = false;
+  try {
+    while (busy || returning) await sleep(20);
+    builtin = true;
+    await sleep(300);
+    for (const size of [98, 18]) {   // big packets first; small ones if the connection refuses them
+      try {
+        await ask('MANYOK', () => send('MANY', pictures.length, 1));
+        for (const [k, g] of pictures.entries()) {
+          say('שומר ' + target.name + ': ' + (k + 1) + ' מתוך ' + pictures.length + '. לא לסגור…');
+          await sendPicture(packPicture(g), size);
+        }
+        await ask('MANCPOK', () => send('MANCPOK'), 5000);
+        await send('PLAY');
+        done = true;
+        break;
+      } catch (e) {
+        if (size === 18 || !device.gatt.connected) throw e;
+        await sleep(1000);
+      }
+    }
+  } catch (e) {
+    say('השמירה נכשלה: ' + e.message + '. נסו שוב.');
+  } finally { saving = false; buttons(); }
+  if (done) say(target.name + ' נשמר ורץ במשקפיים עצמם. אפשר ללחוץ על ניתוק ולסגור את הטלפון.');
+  else if (ready) backToDrawing();
+}
 
 // Sends the pixels that differ, 8 of one colour per packet. The glasses don't confirm these packets and
 // some get lost, so spare places and spare time go to repeating the pixels that were sent longest ago.
@@ -741,6 +820,7 @@ const oldest = color => shown.map((c, i) => i).filter(i => shown[i] === color).s
 let builtin = false, returning = false;
 async function showBuiltin(kind, n, title) {
   if (!ready) return say('קודם מתחברים למשקפיים.');
+  if (saving) return;
   if (mode) stopListening();
   builtin = true;
   try {
@@ -753,7 +833,7 @@ async function showBuiltin(kind, n, title) {
   } catch (e) { say('השליחה נכשלה: ' + e.message); }
 }
 async function backToDrawing() {
-  if (returning) return;
+  if (returning || saving) return;
   returning = true;
   try {
     await send('SMVEW', 1);
@@ -806,13 +886,14 @@ async function paint() {
 // Keeps the screen on while connected, because a sleeping page stops the animation.
 let awake;
 async function stayAwake() {
-  try { if (ready && !document.hidden) awake = await navigator.wakeLock.request('screen'); } catch (e) { /* optional */ }
+  try { if ((ready || wanted || mode || !$('dark').hidden) && !document.hidden) awake = await navigator.wakeLock.request('screen'); } catch (e) { /* optional */ }
 }
 document.addEventListener('visibilitychange', stayAwake);
 
 function buttons() {
   $('connect').disabled = $('all').disabled = ready;
-  $('keep').disabled = $('off').disabled = !ready;
+  $('keep').disabled = $('off').disabled = !ready || saving;
+  $('off').disabled = saving || !(ready || wanted);
 }
 async function connect(showAll) {
   if (!navigator.bluetooth) {
@@ -827,45 +908,88 @@ async function connect(showAll) {
     say(e.name === 'NotFoundError' ? 'לא נבחר מכשיר.' : 'החיפוש נכשל: ' + e.message);
     return;
   }
+  wanted = true;
   $('connect').disabled = $('all').disabled = true;
   say('מתחבר…');
-  try {
-    device.ongattserverdisconnected = () => { if (ready) say('החיבור נותק. לחצו על התחברות.'); ready = false; buttons(); };
-    const service = await (await device.gatt.connect()).getPrimaryService(SERVICE);
-    cmd = await service.getCharacteristic(uuid('00'));
-    pixels = await service.getCharacteristic(uuid('0b'));
-    await (await service.getCharacteristic(uuid('01'))).startNotifications();
-    await sleep(2000);
-    // Drawing mode, cleared. Sent twice because the first can arrive too early.
-    await send('SMVEW', 1); await sleep(1000);
-    await send('SMVEW', 1); await sleep(500);
-    await send('LIGHT', +$('light').value); await sleep(150);
-    shown = Array(W * H).fill('#000000');
-    builtin = false;
-    ready = true;
-    buttons();
-    stayAwake();
-    paint();
-  } catch (e) {
-    if (device.gatt.connected) device.gatt.disconnect();
+  device.ongattserverdisconnected = () => {
+    const was = ready;
     ready = false;
+    buttons();
+    if (was && wanted) reconnect();
+  };
+  builtin = false;
+  try { await open(); }
+  catch (e) {
+    wanted = false;
+    if (device.gatt.connected) device.gatt.disconnect();
     buttons();
     say('החיבור נכשל: ' + e.message + '. כבו והדליקו את המשקפיים, ודאו ש-Shining סגורה ונסו שוב.');
   }
 }
-async function leave(save) {
-  ready = false;
-  $('keep').disabled = $('off').disabled = true;
-  try { while (busy) await sleep(20); await sleep(150); if (!builtin) await send('SMVEW', save ? 2 : 0); await sleep(500); } catch (e) { save = false; }
-  if (device.gatt.connected) device.gatt.disconnect();
-  awake?.release().catch(() => {});
+async function open() {
+  const service = await (await device.gatt.connect()).getPrimaryService(SERVICE);
+  cmd = await service.getCharacteristic(uuid('00'));
+  pixels = await service.getCharacteristic(uuid('0b'));
+  upload = await service.getCharacteristic(uuid('0a'));
+  const answers = await service.getCharacteristic(uuid('01'));
+  answers.oncharacteristicvaluechanged = async e => {
+    const v = e.target.value;
+    if (v.byteLength < 16) return;
+    const t = await answerText(new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + 16))).catch(() => '');
+    waiting?.(t);
+  };
+  await answers.startNotifications();
+  await sleep(2000);
+  if (!builtin) {   // drawing mode, cleared. Sent twice because the first can arrive too early.
+    await send('SMVEW', 1); await sleep(1000);
+    await send('SMVEW', 1); await sleep(500);
+  }
+  await send('LIGHT', +$('light').value); await sleep(150);
+  shown = Array(W * H).fill(OFF);
+  if (!wanted) throw new Error('החיבור בוטל');
+  ready = true;
   buttons();
-  say(save ? 'נשלחה פקודת שמירה והחיבור נותק.' : 'החיבור נותק.');
+  stayAwake();
+  if (builtin) say('מחובר.'); else paint();
 }
+// After a lost connection, keeps trying by itself.
+async function reconnect() {
+  for (let n = 1; wanted && !ready; n++) {
+    say('החיבור נותק. מתחבר מחדש…');
+    $('connect').disabled = $('all').disabled = true;
+    await sleep(Math.min(10000, 1500 * n));
+    if (!wanted) return;
+    try { await open(); } catch (e) { if (device.gatt.connected) device.gatt.disconnect(); }
+  }
+}
+async function leave() {
+  const was = ready;
+  wanted = ready = false;
+  $('keep').disabled = $('off').disabled = true;
+  try { while (busy) await sleep(20); await sleep(150); if (was && !builtin) await send('SMVEW', 0); await sleep(300); } catch (e) { /* leaving anyway */ }
+  if (device.gatt.connected) device.gatt.disconnect();
+  if (!mode) awake?.release().catch(() => {});
+  buttons();
+  say(builtin ? 'החיבור נותק. המשקפיים ממשיכים לבד.' : 'החיבור נותק.');
+}
+
+// Pocket mode: a black screen that ignores touches until a long press.
+let hold;
+$('pocket').onclick = () => {
+  $('dark').hidden = false;
+  document.documentElement.requestFullscreen?.().catch(() => {});
+  stayAwake();
+};
+$('dark').onpointerdown = () => { hold = setTimeout(() => {
+  $('dark').hidden = true;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}, 1500); };
+$('dark').onpointerup = $('dark').onpointercancel = $('dark').onpointerleave = () => clearTimeout(hold);
+$('dark').oncontextmenu = e => e.preventDefault();
 $('connect').onclick = () => connect(false);
 $('all').onclick = () => connect(true);
-$('keep').onclick = () => leave(true);
-$('off').onclick = () => leave(false);
+$('keep').onclick = saveToGlasses;
+$('off').onclick = leave;
 let timer;
 $('light').oninput = () => {
   clearTimeout(timer);
