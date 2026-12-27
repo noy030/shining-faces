@@ -33,6 +33,8 @@ small{color:#b4b4c6;display:block;margin-top:16px;font-size:14px}
 .listen button[aria-pressed=true]{background:#35e6ff;color:#06222a;border-color:#35e6ff;font-weight:700}
 #bar{height:8px;border-radius:4px;background:#262633;margin-top:10px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#35e6ff}
+.numbers{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px;margin-top:10px}
+.numbers button{padding:4px}
 .listen small{margin-top:10px}
 </style>
 </head>
@@ -65,6 +67,10 @@ small{color:#b4b4c6;display:block;margin-top:16px;font-size:14px}
 <div id="anims" class="grid"></div>
 <h2>פרצופים קבועים</h2>
 <div id="faces" class="grid"></div>
+<h2>התמונות שבתוך המשקפיים</h2>
+<p>אלה התמונות והאנימציות המקוריות. הן שמורות במשקפיים עצמם, לכן אין כאן תצוגה מקדימה.</p>
+<div class="listen"><h2>תמונות</h2><div id="images" class="numbers"></div></div>
+<div class="listen"><h2>אנימציות</h2><div id="movies" class="numbers"></div></div>
 <small>אנימציה רצה כל עוד הדף פתוח והטלפון מחובר. "שמירה וניתוק" שומר תמונה אחת בלבד.</small>
 <small>דף לא רשמי. הוא שולח רק פקודות ציור, בהירות ושמירה, ולא נוגע בתוכנה של המשקפיים.</small>
 </main>
@@ -110,44 +116,15 @@ const rnd = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.54
 const eyeX = x => (x < 18 ? x - 8.5 : x - 26.5);   // distance from the centre of the nearer eye
 const at = (g, x, y) => (x < 0 || y < 0 || x >= W || y >= H ? OFF : g[y * W + x]);
 
+const heart = (dx, dy, size) => {
+  const a = dx / size, b = -dy / size, q = a * a + b * b - 1;
+  return q ** 3 - a * a * b ** 3 < 0;
+};
 // More faces, drawn by a function or by rows of letters (18 wide, repeated or mirrored on the right).
 const inward = x => (x < 18 ? x - 8.5 : 26.5 - x);   // like eyeX, but positive is always towards the nose
 const sprite = (rows, mirror) => (x, y) => COLORS[rows[y]?.[x < 18 ? x : mirror ? 35 - x : x - 18]];
 const disc = (x, y, cx, cy, r) => Math.hypot(x - cx, y - cy) < r;
-const SPIDER = [[8.5, 5.5, 2.8], [13.5, 2, 1.6], [3.2, 2.2, 1.4], [14.2, 7.6, 1.4]];
-const spider = shut => (x, y) => {
-  for (const [k, [cx, cy, r]] of SPIDER.entries()) for (const side of [0, 1]) {
-    const c = side ? 35 - cx : cx;
-    if (!disc(x, y, c, cy, r)) continue;
-    if (shut(k * 2 + side)) return Math.abs(y - cy) < .6 && '#600000';
-    return k === 0 && x === Math.floor(c) - 1 && y === 4 ? COLORS.w : COLORS.r;
-  }
-};
-const giant = (px, py) => (x, y) => {
-  if (((x - 17.5) / 12) ** 2 + ((y - 4.7) / 5) ** 2 > 1) return;
-  if (disc(x, y, 17.5 + px, 4.7 + py, 1.7)) return OFF;
-  return disc(x, y, 17.5 + px, 4.7 + py, 3.6) ? COLORS.g : COLORS.w;
-};
-const jaws = open => (x, y) => {   // open: 0 to 4 rows between the teeth
-  if (x < 2 || x > 33) return;
-  const tooth = 3 - Math.abs((x - 2) % 6 - 2.5), top = Math.floor((4 - open) / 2), up = y - 1 - top, down = 9 - top - y;
-  if (up === -1 || down === -1) return COLORS.r;
-  return ((up >= 0 && up < tooth) || (down >= 0 && down < 3 - Math.abs((x + 1) % 6 - 2.5))) && COLORS.w;
-};
 const MORE = [
-['עין ענקית', giant(0, 0)],
-['שלוש עיניים', (x, y) => {
-  for (const [cx, cy, r] of [[17.5, 3.5, 3.6], [6.5, 6, 4.4], [28.5, 6, 4.4]])
-    if (disc(x, y, cx, cy, r)) return disc(x, y, cx, cy, 1.6) ? COLORS.v : COLORS.w;
-}],
-['חייזר', (x, y) => {
-  const dx = inward(x), dy = y - 5, u = dx * .87 + dy * .5, v = dy * .87 - dx * .5;
-  return (u / 7) ** 2 + (v / 3.2) ** 2 < 1 && (disc(u, v, -3, -1, 1.2) ? COLORS.w : COLORS.g);
-}],
-['עכביש', spider(() => false)],
-['פה מפלצתי', jaws(2)],
-['רוח רפאים', sprite(['......wwwww.......','.....wwwwwww......','....wwwwwwwww.....','....wbbwwwbbw.....','....wbbwwwbbw.....','....wwwwwwwww.....','....wwwwbwwww.....','....wwwwwwwww.....','....wwwwwwwww.....','....w.ww.ww.w.....'])],
-['דלעת', sprite(['........o.........','.......ooo........','......ooooo.......','.....ooooooo......','....ooooooooo.....','..................','..o...............','..ooo..ooo..oooooo','....oooooooooooo..','......ooo..ooo....'], true)],
 ['עיני כסף', sprite(['........g.........','.....ggggggg......','....gg..g.........','....gg..g.........','.....ggggggg......','........g..gg.....','........g..gg.....','....gggggggg......','........g.........'])],
 ['מבולבל', sprite(['.....yyyyyy.......','....yy....yy......','..........yy......','.........yy.......','.......yyy........','.......yy.........','..................','.......yy.........','.......yy.........'])],
 ['פרחים', (x, y) => {
@@ -178,128 +155,240 @@ const MORE = [
   return (d < 1 || (d > 3 && d < 5)) && COLORS.c;
 }]
 ];
+// Wide pictures: two-colour outlines, blended colours and checkerboards.
+const blend = (a, b, t) => '#' + [1, 3, 5].map(k => Math.round(parseInt(a.slice(k, k + 2), 16) * (1 - t) + parseInt(b.slice(k, k + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+const LETTERS = {
+  W: '11000011 11000011 11000011 11011011 11011011 11111111 01100110', O: '01110 10001 10001 10001 10001 10001 01110', L: '10000 10000 10000 10000 10000 10000 11111',
+  A: '01110 10001 10001 11111 10001 10001 10001', R: '11110 10001 10001 11110 10100 10010 10001', P: '11110 10001 10001 11110 10000 10000 10000',
+  B: '11110 10001 10001 11110 10001 10001 11110', Y: '10001 10001 01010 00100 00100 00100 00100', E: '11111 10000 10000 11110 10000 10000 11111',
+  'כ': '11110 00001 00001 00001 00001 00001 11110', 'ן': '011110 000110 000110 000110 000110 000110 000110',
+  'ל': '10000 10000 11111 00001 00001 00010 00100', 'א': '11000011 01100011 00110110 01111100 11011000 11001100 11000110'};
+// 9 high, starting at column left and row 1.
+const letter = (ch, left) => (x, y) => {
+  const row = LETTERS[ch].split(' ')[[0, 1, 1, 2, 3, 4, 5, 5, 6][y - 1]], k = x - left;
+  return !!row && k >= 0 && k < 8 && (row[k] === '1' || (row.length === 5 && row[k - 1] === '1'));   // the narrow letters are made bolder
+};
+const text = (list, top, bottom) => (x, y) => list.some(([ch, left]) => letter(ch, left)(x, y)) && blend(top, bottom, (y - 1) / 8);
+const outlined = (shape, inner, edge) => (x, y) => shape(x, y) && (shape(x - 1, y) && shape(x + 1, y) && shape(x, y - 1) && shape(x, y + 1) ? inner : edge);
+const layers = (...list) => (x, y) => { for (const f of list) { const c = f(x, y); if (c) return c; } };
+const corners = c => (x, y) => Math.min(x, 35 - x) + Math.min(y, 11 - y) < 3 && c;
+const checks = (from, to, width) => (x, y) => { const d = Math.min(x, 35 - x); return (x + y) % 2 === 0 && d < width && blend(from, to, d / width); };
+const star = (x, y) => { const dx = eyeX(x), dy = y - 5.6; return Math.hypot(dx, dy) < 3.9 + 1.9 * Math.cos(5 * (Math.atan2(dy, dx) + Math.PI / 2)); };
+const gem = (x, y) => { const dx = Math.abs(x - 17.5); return y >= 1 && y <= 9 && (y < 4 ? dx < 4.6 + (y - 1) : dx < 7.6 - (y - 3) * 1.15); };
+const crown = (x, y) => { const dx = Math.abs(eyeX(x)); return y >= 1 && y <= 9 && dx < 6 && (y > 5 || y - 1 >= Math.min(dx, Math.abs(dx - 5)) * 1.7); };
+const roundEye = (x, y) => disc(eyeX(x), y, 0, 5.2, 5.4);
+const lens = (x, y) => heart(eyeX(x) * .8, y - 5.6, 4.7);
+MORE.push(
+['כוכבים ממוסגרים', layers(outlined(star, COLORS.y, COLORS.o), corners('#0060c0'))],
+['LARP', text([['L', 2], ['A', 11], ['R', 19], ['P', 28]], COLORS.c, COLORS.v)],
+['WOW', layers(text([['W', 4], ['O', 15], ['W', 24]], COLORS.y, COLORS.p), checks('#4000a0', '#a02080', 3))],
+['BYE', layers(text([['B', 6], ['Y', 15], ['E', 24]], '#00ff80', '#0080ff'), corners(COLORS.p))],
+['כן', layers(text([['ן', 19], ['כ', 26]], '#a0ff00', '#00c040'), (x, y) => x < 18 && Math.abs(y - (x < 7 ? x + 2 : 15 - x)) < 1.6 && x > 2 && x < 15 && y < 10 && COLORS.g)],
+['לא', layers(text([['א', 19], ['ל', 28]], '#ff8000', '#ff0040'), (x, y) => x < 18 && y < 10 && y > 0 && Math.min(Math.abs(x - 8.5 - (y - 5)), Math.abs(x - 8.5 + (y - 5))) < 1.2 && COLORS.r)],
+['יהלום', layers((x, y) => gem(x, y) && (y === 3 || Math.abs(Math.abs(x - 17.5) - (9 - y) * .45) < .5 ? COLORS.w : blend('#80ffff', '#0040ff', y / 9)), checks('#6000c0', '#ff60a0', 9))],
+['כתרים', layers((x, y) => y === 7 && [-3.5, .5, 3.5, -.5].includes(eyeX(x)) && COLORS.r, outlined(crown, COLORS.y, COLORS.o))],
+['מופתע', layers((x, y) => disc(eyeX(x), y, 0, 5.2, 2.2) && COLORS.p, outlined(roundEye, OFF, COLORS.c), (x, y) => disc(x, y, 17.5, 8, 2) && !disc(x, y, 17.5, 8, 1) && COLORS.o)],
+['משקפי לבבות', layers((x, y) => lens(x, y) && (lens(x - 1, y) && lens(x + 1, y) && lens(x, y - 1) && lens(x, y + 1) ? (x + y) % 2 ? '#601030' : COLORS.p : COLORS.r), (x, y) => (y === 3 || y === 4) && (x > 12 && x < 23 || x < 4 || x > 31) && COLORS.r)]
+);
 MORE.forEach(([name, f]) => { FACES.push([name]); grids.push(make(f)); });
 
 // Each animation: name, milliseconds per frame, picture for frame n.
+const dim = (c, f) => '#' + [1, 3, 5].map(k => Math.round(parseInt(c.slice(k, k + 2), 16) * f).toString(16).padStart(2, '0')).join('');
+const mod = (a, b) => ((a % b) + b) % b;
+const pick = (list, n) => list[Math.floor(rnd(n, 7) * list.length)];
+// Eyes jump between random spots: hold frames per spot, 2 frames to get there.
+const gaze = (n, hold, spots) => {
+  const k = Math.floor(n / hold), a = pick(spots, k), b = pick(spots, k + 1), t = Math.min(1, n % hold / 2);
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+};
+// How open the eyelids are, 1 to 0. Every second blink is a double one.
+const lids = (n, every) => {
+  const m = n % every, twice = Math.floor(n / every) % 2;
+  return [.6, .15, 0, .5][m] ?? (twice ? [.5, 0, .5][m - 6] ?? 1 : 1);
+};
 const ANIMS = [
 ['עיני חתול ממצמצות', 90, n => {
-  const k = [3, 1, 0, 1, 3][n % 32 - 26] ?? 9;
-  return make((x, y, i) => Math.abs(y - 5) <= k && face('עיני חתול')[i]);
+  const open = lids(n + 20, 47), [look] = gaze(n, 26, [[0, 0], [0, 0], [-2, 0], [2, 0]]);
+  const wide = 1.6 + .8 * Math.sin(n / 14);   // the pupil slowly opens and narrows
+  return make((x, y) => {
+    const dx = eyeX(x), dy = (y - 5) / 5, r = (dx / 7.3) ** 2 + dy * dy;
+    if (r > 1) return;
+    if (open < .1) return y === 5 && dim(COLORS.g, .5);
+    if (Math.abs(y - 5) > open * 5) return;
+    const from = Math.abs(dx - look) - wide * (1 - dy * dy);
+    return from < 0 ? OFF : from < 1.1 ? '#b0ff00' : r > .72 ? dim(COLORS.g, .35) : COLORS.g;
+  });
 }],
-['מסתכל לצדדים', 110, n => {
-  const stops = [0, -2.5, -2.5, 0, 2.5, 2.5], s = Math.floor(n / 8) % 6, t = Math.min(1, n % 8 / 3);
-  const p = Math.round(stops[s] + (stops[(s + 1) % 6] - stops[s]) * t);
+['מסתכל לצדדים', 90, n => {
+  const open = lids(n + 12, 41), [px, py] = gaze(n, 13, [[0, 0], [-2.4, 0], [2.4, 0], [-2, -1.4], [2, -1.4], [-1.6, 1.5], [1.6, 1.5]]);
   return make((x, y) => {
     const dx = eyeX(x), dy = y - 5.5;
-    if (Math.abs(dx - p) < 2 && Math.abs(dy) < 2) return COLORS.b;
-    return dx * dx + dy * dy < 27 && COLORS.w;
+    if (dx * dx + dy * dy > 28) return;
+    if (Math.abs(dy) > open * 5.5) return y === 6 && open < .1 && COLORS.b;
+    const cx = Math.round(px + .5) - .5, cy = Math.round(py + .5) - .5, d = Math.hypot(dx - cx, dy - cy);
+    if (dx - cx === -.5 - 1 && dy - cy === -1.5) return COLORS.w;
+    return d < 1.2 ? OFF : d < 2.7 ? COLORS.b : COLORS.w;
   });
 }],
-['סורק זז', 60, n => {
-  const m = n % 52, c = 5 + (m < 26 ? m : 52 - m);
-  return make((x, y, i) => {
-    if (y > 3 && y < 8 && x > 1 && x < 34) return Math.abs(x - c) < 2 ? COLORS.r : Math.abs(x - c) < 4 && y > 4 && y < 7 ? '#600000' : OFF;
-    return face('סורק רובוטי')[i] === COLORS.b && COLORS.b;
+['סורק זז', 80, n => {
+  const m = n % 56, right = m < 28, c = 3 + (right ? m : 56 - m);
+  return make((x, y) => {
+    if (y === 3 || y === 8) return x > 1 && x < 34 && (Math.abs(x - c) < 3 ? COLORS.c : x % 4 === 1 && COLORS.b);
+    if (y < 4 || y > 7) return;
+    const behind = right ? c - x : x - c;
+    if (Math.abs(behind) < 2) return y === 5 || y === 6 ? '#ff8060' : COLORS.r;
+    return behind > 0 && x > 1 && x < 34 && (behind < 4 ? '#a00000' : behind < 7 ? '#500000' : behind < 10 && y > 4 && y < 7 && '#200000');
   });
 }],
-['לב פועם', 180, n => {
-  const g = face('מאוהב');
-  if ([1, 0, 1, 0, 0, 0][n % 6]) return g;
-  return make((x, y, i) => at(g, x - 1, y) !== OFF && at(g, x + 1, y) !== OFF && at(g, x, y - 1) !== OFF && at(g, x, y + 1) !== OFF && g[i]);
+['לב פועם', 90, n => {
+  const size = [4.3, 5.2, 4.9, 4.4, 4.9, 4.6, 4.3, 4.1][n % 13] ?? 4;
+  return make((x, y) => {
+    const dx = eyeX(x), dy = y - 5.2;
+    if (!heart(dx, dy, size)) return;
+    if (dx > -3.4 && dx < -1.4 && y > 1 && y < 4) return '#ffb0d0';
+    return heart(dx, dy, size - 1.1) ? '#ff0050' : dim(COLORS.p, .55);
+  });
 }],
-['היפנוזה', 260, n => make((x, y) => {
-  const d = Math.floor(Math.hypot(eyeX(x), y - 5.5));
-  return d < 6 && ((d - n) % 3 + 3) % 3 === 0 && COLORS.v;
+['היפנוזה', 170, n => make((x, y) => {
+  const dx = inward(x), dy = y - 5.5, r = Math.hypot(dx, dy);   // the two spirals turn in opposite directions
+  if (r > 5.8) return;
+  const t = mod(Math.atan2(dy, dx) / (2 * Math.PI) + r / 6 - n / 14, 1);
+  return r < .8 ? COLORS.w : t < .27 ? COLORS.v : t > .5 && t < .77 && COLORS.p;
 })],
 ['תקלה מהבהבת', 120, n => {
-  const m = n % 24, g = face('תקלת מערכת');
-  if (m < 16) return g;
-  return make((x, y) => at(g, x + (rnd(y, n) < .4 ? Math.floor(rnd(y + 9, n) * 7) - 3 : 0), y));
-}],
-['דמעות זולגות', 130, n => make((x, y, i) => {
-  if (y < 6) return face('בוכה')[i];
-  const e = Math.abs(eyeX(x));
-  return (e === 1.5 || e === 2.5) && (y - n + (e === 1.5 ? 0 : 2) + 600000) % 4 < 2 && COLORS.b;
-})],
-['סוללה נגמרת', 450, n => {
-  const left = 8 - n % 10, c = left > 4 ? COLORS.g : left > 2 ? COLORS.y : COLORS.r;
-  return make((x, y, i) => {
-    if (y > 3 && y < 8 && x > 5 && x < 30) return Math.floor((x - 6) / 3) < left && x % 3 < 2 && c;
-    return face('סוללה נגמרת')[i] === COLORS.w && COLORS.w;
+  const m = n % 34, g = face('תקלת מערכת');
+  if (m < 14) return g;
+  if (m < 24) return make((x, y) => {   // rows slip sideways and the colours come apart
+    const k = Math.floor(n / 2), slip = rnd(y, k) < .35 ? Math.floor(rnd(y + 9, k) * 9) - 4 : 0;
+    return at(g, x + slip, y) !== OFF ? COLORS.r : slip && at(g, x + slip + 1, y) !== OFF && COLORS.c;
   });
+  const back = (m - 24) * 4.5;   // rebuilt from left to right behind a bright line
+  return make((x, y, i) => x < back ? g[i] : Math.floor(x - back) === 0 ? y > 0 && y < 10 && COLORS.w : rnd(i, Math.floor(n / 2)) < .1 && '#600000');
 }],
-['אקולייזר', 110, n => make((x, y) => {
-  const b = Math.floor(x / 3), h = 2 + Math.round(4.5 + 4.5 * Math.sin(n * (.25 + rnd(b) * .3) + b * 1.7));
-  return x % 3 < 2 && 11 - y < h && (y < 3 ? COLORS.r : y < 6 ? COLORS.y : COLORS.g);
-})],
-['גשם דיגיטלי', 110, n => make((x, y) => {
-  if (x % 2) return;
-  const d = (Math.floor(n * (rnd(x) < .5 ? 1 : .5)) + Math.floor(rnd(x + 50) * 18) - y + 18) % 18;
-  return d === 0 ? '#c0ffc0' : d < 4 && ['', '#00ff30', '#00a020', '#004010'][d];
-})],
-['כוכבים מנצנצים', 220, n => make((x, y, i) => {
-  if (rnd(i) > .14) return;
-  return ['#404060', '#9090ff', '#ffffff', '#9090ff', '#404060', OFF, OFF, OFF][(n + Math.floor(rnd(i, 3) * 8)) % 8];
-})],
-['טוען', 90, n => make((x, y) => {
-  const dx = eyeX(x), dy = y - 5.5, r = Math.hypot(dx, dy);
-  if (r < 3.6 || r > 5.4) return;
-  const a = (n / 16 - Math.atan2(dy, dx) / (2 * Math.PI) + 100000) % 1;
-  return a < .3 ? COLORS.c : a < .6 && '#004050';
-})],
-['עין ענקית מסתכלת', 120, n => {
-  const stops = [[0, 0], [-6, 0], [-6, 0], [0, -1], [6, 0], [6, 0], [0, 1]], k = Math.floor(n / 9) % 7, t = Math.min(1, n % 9 / 3);
-  const a = stops[k], b = stops[(k + 1) % 7];
-  return make(giant(Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t)));
-}],
-['עכביש ממצמץ', 160, n => make(spider(k => rnd(k + 1, Math.floor(n / 2)) < .13))],
-['פה לועס', 190, n => make(jaws([4, 4, 2, 0, 0, 2][n % 6]))],
-['אש', 170, n => make((x, y) => {
-  const h = 3 + 3 * rnd(x, n) + 2.5 * rnd(Math.floor(x / 3) + 70, Math.floor(n / 2)), up = 11 - y;
-  return up < h && (up < h * .35 ? COLORS.y : up < h * .7 ? COLORS.o : COLORS.r);
-})],
-['סליים נוזל', 150, n => make((x, y) => {
-  const dx = Math.abs(eyeX(x)), m = n % 60, half = Math.sqrt(Math.max(0, 20 - dx * dx));
-  if (dx > 4.5) return;
-  const drip = m < 45 ? Math.max(0, m / 5 - rnd(x) * 6) : 0;
-  if (dx < 1.5 && y > 2 && y < 6) return OFF;
-  return y >= 4 - half && y <= 4 + half + drip && COLORS.g;
-})],
-['דופק', 60, n => {
-  const line = x => [5, 5, 5, 4, 5, 5, 7, 1, 9, 5, 5, 4, 4, 5, 5, 5, 5, 5][x % 18], head = n % 42;
+['דמעות זולגות', 90, n => {
+  const open = lids(n + 30, 53);
   return make((x, y) => {
-    if (x === head) return Math.abs(y - line(x)) < 1 && COLORS.w;
-    if (x > head && x < head + 6) return;
-    const a = line(x), b = line(x + 17);
-    return y >= Math.min(a, b) && y <= Math.max(a, b) && COLORS.g;
-  });
-}],
-['נחש', 80, n => make((x, y) => {
-  if (x < 1 || x > 34 || y > 8 || (x > 1 && x < 34 && y > 0 && y < 8)) return;
-  const at82 = y === 0 ? x - 1 : x === 34 ? 33 + y : y === 8 ? 41 + 34 - x : 82 - y;
-  const d = ((n - at82) % 82 + 82) % 82;
-  return d === 0 ? COLORS.w : d < 16 && (d % 4 < 2 ? COLORS.g : COLORS.y);
-})],
-['דגים', 130, n => {
-  const FISH = ['o..ooo.', 'oooowoo', '.oooooo', 'oooooo.', 'o..oo..'];
-  return make((x, y) => {
-    for (const [k, [row, start]] of [[0, 0], [6, 22]].entries()) {
-      const fx = x - ((n + start) % 46 - 8), c = FISH[y - row]?.[fx];
-      if (c && c !== '.') return c === 'o' && k ? COLORS.c : COLORS[c];
+    const dx = eyeX(x), e = inward(x), lid = 1 - e * .28;   // sad eyelids, higher near the nose
+    if (y <= 7 && dx * dx + (y - 3.5) ** 2 < 21) {
+      if (y < lid + (1 - open) * 4) return y >= lid - 1 && COLORS.c;
+      return disc(dx, y, 0, 4.6, 1.8) ? COLORS.b : COLORS.w;
     }
-    return (x === 5 || x === 29) && (y + n + x) % 12 === 0 && '#3060a0';
+    if (y > 10) return Math.abs(dx) < 1 + n % 80 / 14 && '#0060c0';   // the puddle grows
+    for (const [k, cx] of [-2.5, 2.5].entries()) {
+      const t = mod(n + k * 11 + (x > 17 ? 6 : 0), 22) / 22, fall = 6 + t * t * 5;   // falls faster and faster
+      if (Math.abs(dx - cx) < .6 && y <= fall && y > fall - 2 && y > 6) return '#40a0ff';
+    }
   });
 }],
-['קשת בענן', 300, n => make((x, y) => {
-  const d = Math.floor(Math.hypot(eyeX(x), y - 8) - 1);
-  return y < 9 && d > 0 && d < 7 && [COLORS.r, COLORS.o, COLORS.y, COLORS.g, COLORS.c, COLORS.v][(6 - d + n) % 6];
+['סוללה נגמרת', 150, n => {
+  const m = n % 120, frame = face('סוללה נגמרת');
+  const left = m < 72 ? 8 - Math.floor(m / 9) : m < 90 ? 0 : Math.min(8, Math.floor((m - 90) / 3));   // drains, dies, charges
+  const c = left > 4 ? COLORS.g : left > 2 ? COLORS.y : COLORS.r;
+  return make((x, y, i) => {
+    if (m >= 81 && m < 90) return;
+    const low = m >= 54 && m < 81 && Math.floor(m / 4) % 2;
+    if (y > 3 && y < 8 && x > 5 && x < 30) {
+      const k = Math.floor((x - 6) / 3);
+      if (m >= 90 && Math.abs(x - 17.5 + (y - 5.5) * 1.5) < 1.2) return COLORS.w;
+      return k < left && x % 3 < 2 && (k === left - 1 && m % 9 > 5 && m < 72 ? dim(c, .3) : c);
+    }
+    return frame[i] === COLORS.w && (low ? COLORS.r : m >= 90 ? COLORS.g : COLORS.w);
+  });
+}],
+['אקולייזר', 90, n => {
+  const height = (b, t) => 1.5 + 5 * Math.abs(Math.sin(t * (.09 + rnd(b) * .1) + b * 1.7)) + 4 * Math.abs(Math.sin(t * .21 + b * .5)) * rnd(b, Math.floor(t / 5));
+  const H12 = Array.from({length: 12}, (_, b) => {
+    let peak = 0;
+    for (let k = 0; k < 14; k++) peak = Math.max(peak, height(b, n - k) - Math.max(0, k - 4) * .7);   // the cap waits, then falls
+    return [Math.round(height(b, n)), Math.min(11, Math.round(peak) + 1)];
+  });
+  return make((x, y) => {
+    const [h, cap] = H12[Math.floor(x / 3)], up = 11 - y;
+    if (x % 3 > 1) return;
+    return up === cap ? COLORS.w : up < h && (up > 8 ? COLORS.r : up > 5 ? COLORS.o : up > 3 ? COLORS.y : COLORS.g);
+  });
+}],
+['גשם דיגיטלי', 90, n => make((x, y) => {
+  if (rnd(x, 5) < .3) return;
+  const speed = pick([.35, .5, .8], x), size = 20 + Math.floor(rnd(x) * 10);
+  const d = mod(Math.floor(n * speed + rnd(x + 50) * size) - y, size);
+  return d === 0 ? '#d0ffd0' : d < 3 ? '#00ff30' : d < 5 ? '#009020' : d < 7 && '#003008';
 })],
-['כדורים קופצים', 70, n => make((x, y) => {
-  for (const [k, c] of [COLORS.p, COLORS.c, COLORS.y].entries()) {
-    const m = (n + k * 19) % 60, bx = 3 + (m < 30 ? m : 60 - m), by = 9 - Math.abs(Math.sin(n * .16 + k * 2)) * 7;
-    if (disc(x, y, Math.round(bx), Math.round(by), 2.3)) return c;
-  }
-})]
+['כוכבים מנצנצים', 110, n => {
+  const m = n % 60, sx = -4 + m * 1.9, sy = 1 + m * .35 + Math.floor(n / 60) % 3;
+  return make((x, y, i) => {
+    const back = sx - x;   // a shooting star with a tail
+    if (m < 26 && back >= 0 && back < 9 && Math.abs(y - (sy - back * .18)) < .55) return back < 1.9 ? COLORS.w : back < 4 ? '#80c0ff' : back < 6.5 ? '#3050a0' : '#101840';
+    if (rnd(i) > .12) return;
+    const c = rnd(i, 9) < .2 ? COLORS.y : rnd(i, 9) < .4 ? '#80a0ff' : COLORS.w;
+    return dim(c, [.08, .08, .3, 1, .3, .08][Math.floor(n / 2 + rnd(i, 3) * 14) % 14] ?? .08);
+  });
+}],
+['טוען', 70, n => {
+  const done = Math.floor(n / 3) % 30;
+  return make((x, y) => {
+    if (y === 11) return;
+    if (y === 10) return x > 2 && x < 33 && (x < 12 || x > 23) && (x - 3 < done ? COLORS.g : '#002808');
+    const dx = inward(x), dy = y - 4.5, r = Math.hypot(dx, dy);
+    if (r < 1) return dim(COLORS.c, n % 16 < 8 ? .6 : .2);
+    if (r < 3.2 || r > 5) return;
+    const a = mod(n / 18 - Math.atan2(dy, dx) / (2 * Math.PI), 1);
+    return a < .12 ? COLORS.w : a < .3 ? COLORS.c : a < .5 ? '#006080' : a < .7 && '#002030';
+  });
+}],
+['אש', 130, n => make((x, y) => {
+  const wave = Math.sin(x * .5 + n * .35) + Math.sin(x * .23 - n * .22);
+  const h = 5 + 1.4 * wave + 2.2 * rnd(x, Math.floor((n + x) / 2)), up = 11 - y;
+  if (up < h) return up < h * .25 ? '#ffff80' : up < h * .5 ? COLORS.y : up < h * .78 ? COLORS.o : COLORS.r;
+  const k = Math.floor((n + x * 5) / 14), spark = 4 + (n + x * 5) % 14;   // sparks fly up
+  return rnd(x, k + 40) < .13 && up === spark && COLORS.o;
+})],
+['סליים נוזל', 110, n => make((x, y) => {
+  const dx = eyeX(x), blob = dx * dx / 26 + (y - 3.6) ** 2 / 15;
+  const [look] = gaze(n, 22, [[-1, 0], [0, 0], [1, 0]]);
+  if (disc(dx, y, Math.round(look), 3.6, 1.6)) return OFF;
+  if (blob < 1) return dx > -3.6 && dx < -1.6 && y === 1 ? '#c0ffc0' : blob > .7 && y > 4 ? '#00a020' : COLORS.g;
+  if (Math.abs(dx) > 4.6 || y < 4) return;
+  const m = (n + Math.floor(rnd(x) * 40)) % 40, base = 3.6 + Math.sqrt(Math.max(0, 15 * (1 - dx * dx / 26)));
+  if (m < 26) return y < base + m / 26 * 3.2 * (.4 + rnd(x + 3)) && '#00c028';   // a strand grows
+  const drop = base + 2 + ((m - 26) / 6) ** 2 * 3;                              // then lets go and falls
+  return Math.abs(y - drop) < 1 && COLORS.g;
+})],
+['דופק', 50, n => {
+  const line = x => [5, 5, 5, 4, 5, 5, 7, 1, 9, 5, 5, 4, 4, 5, 5, 5, 5, 5][mod(x, 18)], head = n % 44;
+  return make((x, y) => {
+    const age = mod(head - x, 44), a = line(x), b = line(x - 1);
+    if (age > 34 || y < Math.min(a, b) || y > Math.max(a, b)) return;
+    return age < 2 ? COLORS.w : age < 14 ? COLORS.g : age < 24 ? '#008018' : '#003008';
+  });
+}],
+['קשת בענן', 130, n => {
+  const m = n % 90, grow = m < 26 ? m / 26 : m < 64 ? 1 : 1 - (m - 64) / 26;   // drawn from one end, then wiped from the same end
+  return make((x, y, i) => {
+    const dx = x - 17.5, d = Math.hypot(dx * .62, y - 10.5), k = Math.floor(10.4 - d);
+    const puff = side => disc(x, y, 17.5 + side * 14.5, 8.6, 2.4) || disc(x, y, 17.5 + side * 11.5, 9, 1.9) || disc(x, y, 17.5 + side * 16.6, 9.4, 1.8);
+    if (puff(-1) || puff(1)) return y > 9 ? '#8090a0' : COLORS.w;
+    const along = Math.atan2(10.5 - y, -dx * .62) / Math.PI;
+    if (y > 9 || k < 0 || k > 5 || (m < 64 ? along > grow : along < 1 - grow)) return;
+    if (m >= 26 && m < 64 && Math.abs(along - (m - 26) / 38) < .035) return COLORS.w;   // a glint runs along it
+    return [COLORS.r, COLORS.o, COLORS.y, COLORS.g, COLORS.c, COLORS.v][k];
+  });
+}],
+['כדורים קופצים', 95, n => {
+  const ball = (k, t) => {
+    const m = mod(t + k * 23, 68), u = mod(t + k * 9, 20) / 20;
+    return [3 + (m < 34 ? m : 68 - m) * .88, 9 - 4 * u * (1 - u) * [8, 6.5, 7.5][k]];
+  };
+  const now = [0, 1, 2].map(k => [ball(k, n), ball(k, n - 2)]);
+  return make((x, y) => {
+    for (const [k, c] of [COLORS.p, COLORS.c, COLORS.y].entries()) {
+      const [[bx, by]] = now[k], flat = by > 8.3 ? 1.3 : 1;   // squashed on the floor
+      if (((x - Math.round(bx)) / flat) ** 2 + ((y - Math.round(by)) * flat) ** 2 < 5) return x === Math.round(bx) - 1 && y === Math.round(by) - 1 ? COLORS.w : c;
+    }
+    for (const [k, c] of [COLORS.p, COLORS.c, COLORS.y].entries())
+      if (disc(x, y, Math.round(now[k][1][0]), Math.round(now[k][1][1]), 1.2)) return dim(c, .3);
+  });
+}]
 ];
 
 const $ = id => document.getElementById(id);
@@ -424,11 +513,7 @@ const WORDS = [
   ['חתול', 'חתול מיאו cat', item('עיני חתול', 'faces')],
   ['מוזיקה', 'מוזיק =שיר =שירים מסיב לרקוד', item('אקולייזר')],
   ['כסף', 'כסף עשיר מיליון', item('עיני כסף', 'faces')],
-  ['חייזר', 'חייזר חלל', item('חייזר', 'faces')],
-  ['מפלצת', 'מפלצ רעב לאכול', item('פה לועס')],
-  ['רוח', 'רפאים מפחיד', item('רוח רפאים', 'faces')],
   ['אש', '=אש שריפה נשרף לשרוף', item('אש')],
-  ['עכביש', 'עכביש', item('עכביש ממצמץ')],
   ['בלבול', '=למה מבולבל מוזר', item('מבולבל', 'faces')],
   ['סערה', 'ברק ברקים סערה', item('ברקים', 'faces')],
   ['המתנה', 'חכה חכי רגע שנייה טוען', item('טוען')],
@@ -605,12 +690,47 @@ async function sendPixels(color, batch) {
   batch.forEach(i => { shown[i] = color; sentAt[i] = packets; });
 }
 const oldest = color => shown.map((c, i) => i).filter(i => shown[i] === color).sort((a, b) => sentAt[a] - sentAt[b]);
+// Pictures stored in the glasses: a number picks one. Drawing stops until a face is chosen again.
+let builtin = false, returning = false;
+async function showBuiltin(kind, n, title) {
+  if (!ready) return say('קודם מתחברים למשקפיים.');
+  if (mode) stopListening();
+  builtin = true;
+  try {
+    while (busy || returning) await sleep(20);
+    builtin = true;
+    await sleep(100);
+    await send(kind, n);
+    ITEMS.forEach(o => o.button.setAttribute('aria-pressed', false));
+    say('נשלחה למשקפיים: ' + title);
+  } catch (e) { say('השליחה נכשלה: ' + e.message); }
+}
+async function backToDrawing() {
+  if (returning) return;
+  returning = true;
+  try {
+    await send('SMVEW', 1);
+    await sleep(400);
+    shown = Array(W * H).fill(OFF);
+    builtin = false;
+  } catch (e) { say('השליחה נכשלה: ' + e.message); } finally { returning = false; }
+  if (!builtin) paint();
+}
+for (const [box, kind, count, title] of [['images', 'IMAG', 20, 'תמונה '], ['movies', 'ANIM', 22, 'אנימציה ']])
+  for (let n = 0; n < count; n++) {
+    const b = document.createElement('button');
+    b.textContent = n + 1;
+    b.setAttribute('aria-label', title + (n + 1));
+    b.onclick = () => showBuiltin(kind, n, title + (n + 1));
+    $(box).append(b);
+  }
 async function paint() {
   if (!ready || busy) return;
+  if (builtin) return backToDrawing();
   busy = true;
   let told;
   try {
-    while (ready) {
+    while (ready && !builtin) {
       const item = chosen, goal = now;   // finish this picture before taking the next one
       while (item === chosen) {
         const first = goal.findIndex((c, i) => c !== shown[i]);
@@ -625,7 +745,7 @@ async function paint() {
       if (item !== chosen) continue;
       if (told !== item) { told = item; say('מוצג על המשקפיים: ' + item.name); }
       // Until the picture changes, keep repeating it: fast for two rounds, then slowly.
-      for (let k = 0; ready && now === goal && item === chosen; k++) {
+      for (let k = 0; ready && !builtin && now === goal && item === chosen; k++) {
         const color = shown[sentAt.indexOf(Math.min(...sentAt))];
         await sendPixels(color, oldest(color).slice(0, 8));
         await sleep(k < 130 ? 8 : 100);
@@ -674,6 +794,7 @@ async function connect(showAll) {
     await send('SMVEW', 1); await sleep(500);
     await send('LIGHT', +$('light').value); await sleep(150);
     shown = Array(W * H).fill('#000000');
+    builtin = false;
     ready = true;
     buttons();
     stayAwake();
@@ -688,7 +809,7 @@ async function connect(showAll) {
 async function leave(save) {
   ready = false;
   $('keep').disabled = $('off').disabled = true;
-  try { while (busy) await sleep(20); await sleep(150); await send('SMVEW', save ? 2 : 0); await sleep(500); } catch (e) { save = false; }
+  try { while (busy) await sleep(20); await sleep(150); if (!builtin) await send('SMVEW', save ? 2 : 0); await sleep(500); } catch (e) { save = false; }
   if (device.gatt.connected) device.gatt.disconnect();
   awake?.release().catch(() => {});
   buttons();
