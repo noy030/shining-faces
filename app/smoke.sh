@@ -4,6 +4,7 @@ P=io.github.noy030.shiningfaces
 mkdir -p results
 adb install -g debug.apk
 adb logcat -c
+adb shell dumpsys webviewupdate | head -4 > results/webview.txt
 adb shell am start -W -n $P/.MainActivity
 sleep 12
 adb exec-out screencap -p > results/open.png

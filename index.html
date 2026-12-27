@@ -616,6 +616,7 @@ async function listenSounds() {
   mode = 'sounds';
   $('sounds').setAttribute('aria-pressed', true);
   try {
+    if (!WebAssembly.Suspending) throw new Error(window.ShiningApp ? 'צריך לעדכן את Android System WebView ואת Chrome בחנות Play' : 'צריך לעדכן את הדפדפן');
     if (!navigator.mediaDevices) throw new Error('הדפדפן לא נותן גישה למיקרופון');
     const ctx = context = new AudioContext({sampleRate: 16000});   // the rate the model was trained on
     const mic = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}});
