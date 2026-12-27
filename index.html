@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:">
 <title>פרצופים למשקפיים</title>
 <style>
 *{box-sizing:border-box}
@@ -26,6 +27,13 @@ h2{font-size:19px;margin:20px 0 0}
 .grid button[aria-pressed=true]{border-color:#35e6ff;box-shadow:0 0 0 2px #35e6ff}
 .grid canvas{margin-bottom:6px}
 small{color:#b4b4c6;display:block;margin-top:16px;font-size:14px}
+.listen{border:1px solid #44445a;border-radius:14px;padding:12px;margin-top:12px}
+.listen h2{margin:0}
+.listen p{margin:6px 0 0}
+.listen button[aria-pressed=true]{background:#35e6ff;color:#06222a;border-color:#35e6ff;font-weight:700}
+#bar{height:8px;border-radius:4px;background:#262633;margin-top:10px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#35e6ff}
+.listen small{margin-top:10px}
 </style>
 </head>
 <body><main>
@@ -42,6 +50,17 @@ small{color:#b4b4c6;display:block;margin-top:16px;font-size:14px}
   <label>מהירות <input id="speed" type="range" min="25" max="200" value="100"></label>
   <label>בהירות <input id="light" type="range" min="1" max="100" value="50"></label>
 </div>
+<section class="listen">
+  <h2>מצב מאזין</h2>
+  <p>המשקפיים מגיבים לבד למה שהטלפון שומע.</p>
+  <div class="row">
+    <button id="sounds" aria-pressed="false">הקשבה לקולות</button>
+    <button id="words" aria-pressed="false">הקשבה למילים</button>
+  </div>
+  <div id="bar"><i></i></div>
+  <p id="heard" aria-live="polite">כבוי</p>
+  <small>קולות (צחוק, מוזיקה, צעקה, חתול ועוד) מזוהים בטלפון עצמו והשמע לא נשלח לשום מקום. מילים מזוהות על ידי שירות הדפדפן, שבדרך כלל שולח את השמע לגוגל, לכן כדאי ליידע את מי שמסביב.</small>
+</section>
 <h2>אנימציות</h2>
 <div id="anims" class="grid"></div>
 <h2>פרצופים קבועים</h2>
@@ -178,7 +197,7 @@ function draw(canvas, grid) {
 // One list: animations first, then still faces.
 const ITEMS = [...ANIMS.map(([name, ms, frame]) => ({name, ms, frame, box: 'anims'})),
                ...FACES.map(([name], i) => ({name, frame: () => grids[i], box: 'faces'}))];
-let chosen, now, phase = 0;
+let chosen, now, phase = 0, manualUntil = 0;
 function choose(item) {
   chosen = item;
   phase = 0;
@@ -194,7 +213,7 @@ ITEMS.forEach(o => {
   o.small.width = 288; o.small.height = 96;
   draw(o.small, o.frame(0));
   b.append(o.small, o.name);
-  b.onclick = () => choose(o);
+  b.onclick = () => { manualUntil = performance.now() + 10000; choose(o); };
   $(o.box).append(b);
 });
 
@@ -219,6 +238,203 @@ setInterval(() => {
     if (r.bottom > 0 && r.top < innerHeight) draw(o.small, o.frame(n));
   });
 }, 30);
+
+// ---- Listening: what is heard picks the picture ----
+const item = (name, box = 'anims') => ITEMS.find(o => o.name === name && o.box === box);
+const IDLE = item('עיני חתול ממצמצות');
+
+// Two pictures that follow the real sound.
+let context, analyser, stream;
+const wave = new Float32Array(16384), bands = new Uint8Array(1024);
+let level = 0;
+const LIVE_MUSIC = {name: 'אקולייזר חי', ms: 90, frame: () => {
+  analyser?.getByteFrequencyData(bands);
+  const h = Array.from({length: 12}, (_, b) => {   // 12 bars, 80 Hz to 6 kHz, 16 kHz audio in 2048-point steps
+    const lo = Math.floor(10 * 1.43 ** b), hi = Math.max(lo + 1, Math.floor(10 * 1.43 ** (b + 1)));
+    let max = 0;
+    for (let k = lo; k < hi && k < bands.length; k++) max = Math.max(max, bands[k]);
+    return 1 + Math.round(Math.max(0, max - 70) / 185 * 11);
+  });
+  return make((x, y) => x % 3 < 2 && 11 - y < h[Math.floor(x / 3)] && (y < 3 ? COLORS.r : y < 6 ? COLORS.y : COLORS.g));
+}};
+const LIVE_VOICE = {name: 'גל קול', ms: 90, frame: n => {
+  const size = Math.min(5, level * 40);
+  return make((x, y) => {
+    const h = size * Math.abs(Math.sin(x * .55 + n * .7)) * (1 - Math.abs(x - 17.5) / 22);
+    return Math.abs(y - 5.5) <= .5 + h && COLORS.c;
+  });
+}};
+
+// What the sound model calls things, the smallest score that counts, and the reaction. First match wins.
+const SOUNDS = [
+  ['צחוק', .15, /laugh|giggle|chuckle|snicker/i, item('שמח', 'faces')],
+  ['בכי', .2, /crying|sobbing|whimper|baby cry/i, item('דמעות זולגות')],
+  ['צעקה', .2, /shout|scream|yell|bellow|screech/i, item('מבט זועם', 'faces')],
+  ['מחיאות כפיים', .2, /applause|clapping|cheering/i, item('מסונוור', 'faces')],
+  ['פיצוץ או חבטה', .25, /explosion|gunshot|gunfire|burst|bang|smash|crash|thump|slam/i, item('נוקאאוט', 'faces')],
+  ['אזעקה', .25, /siren|alarm|smoke detector|buzzer/i, item('תקלה מהבהבת')],
+  ['חתול', .2, /^cat$|meow|purr|caterwaul/i, item('עיני חתול', 'faces')],
+  ['כלב', .2, /^dog$|bark|howl|growl|yip/i, item('מסתכל לצדדים')],
+  ['נחירה', .25, /^snoring/i, item('סוללה נגמרת')],
+  ['שריקה', .25, /whistl/i, item('קריצה', 'faces')],
+  ['דפיקה או צלצול', .25, /knock|doorbell|^ding|telephone|ringtone|^bell$/i, item('מסתכל לצדדים')],
+  ['גשם או מים', .3, /^rain|raindrop|water|thunder|stream|ocean|waves/i, item('גשם דיגיטלי')],
+  ['הקלדה או צפצוף', .3, /typing|computer keyboard|beep|click/i, item('טוען')],
+  ['מנוע', .3, /engine|vehicle|motor|^car$|truck|aircraft|drone/i, item('סורק זז')],
+  ['מוזיקה', .3, /^music$|singing/i, LIVE_MUSIC],
+  ['דיבור', .3, /speech|conversation|narration/i, LIVE_VOICE]
+];
+// Words, matched by their beginning after an optional one-letter prefix.
+const WORDS = [
+  ['אהבה', 'אוהב אהבה אהבת נשיק מתוק love', item('לב פועם')],
+  ['שמחה', 'חחח מצחיק צחוק שמח כיף יופי happy', item('שמח', 'faces')],
+  ['עצב', 'עצוב בוכה לבכות חבל מסכן sad', item('דמעות זולגות')],
+  ['כעס', 'כועס עצבני שונא אויב מלחמה תקוף התקפ angry', item('מבט זועם', 'faces')],
+  ['מוות', 'מוות הרוג נהרג הרגתי =מת =מתה =מתים dead', item('נוקאאוט', 'faces')],
+  ['תקלה', 'תקלה שגיאה באג נתקע error', item('תקלה מהבהבת')],
+  ['סריקה', 'סריק סורק סרוק חפש רובוט אנדרואיד scan', item('סורק זז')],
+  ['פריצה', 'האקר פריצה לפרוץ מטריקס סיסמ hack', item('גשם דיגיטלי')],
+  ['עייפות', 'עייף סוללה לישון battery', item('סוללה נגמרת')],
+  ['היפנוזה', 'היפנו מהופנט תירדם', item('היפנוזה')],
+  ['התלהבות', 'וואו מדהים מטורף כוכב wow', item('מסונוור', 'faces')],
+  ['סוד', 'סוד בדיחה סתם', item('קריצה', 'faces')],
+  ['חתול', 'חתול מיאו cat', item('עיני חתול', 'faces')],
+  ['מוזיקה', 'מוזיק =שיר =שירים מסיב לרקוד', item('אקולייזר')],
+  ['המתנה', 'חכה חכי רגע שנייה טוען', item('טוען')],
+  ['חיפוש', 'איפה תסתכל תראה לאן', item('מסתכל לצדדים')]
+];
+const heard = t => { if ($('heard').textContent !== t) $('heard').textContent = t; };
+
+let mode = null, session = 0, classifier, timer2, recognizer, reactedAt = 0, reactionRank = 99;
+// A stronger reaction may take over at once; a weaker one waits until the current one has had its time.
+function react(target, rank, hold) {
+  const t = performance.now();
+  if (t < manualUntil) return;
+  if (rank > reactionRank && t - reactedAt < hold) return;
+  if (rank !== 99 || reactionRank !== 99) reactedAt = t;
+  reactionRank = rank;
+  if (chosen !== target) choose(target);
+}
+function pickSound(categories) {
+  for (const [rank, [name, min, pattern, target]] of SOUNDS.entries()) {
+    const best = Math.max(0, ...categories.filter(c => pattern.test(c.categoryName)).map(c => c.score));
+    if (best >= min) return {name, target, rank};
+  }
+}
+function pickWord(text) {
+  const spoken = text.toLowerCase().split(/[^א-תa-z]+/).filter(Boolean).slice(-6).reverse();
+  for (const w of spoken) for (const [name, list, target] of WORDS)
+    for (const stem of list.split(' ')) {
+      const exact = stem[0] === '=', plain = [w, w.replace(/^[והש]/, '')];
+      const forms = exact ? plain : [...plain, w.replace(/^[והבלמשכתאני]{1,2}/, ''), w.slice(1)];
+      if (forms.some(f => exact ? f === stem.slice(1) : f.startsWith(stem))) return {name, target, word: w};
+    }
+}
+
+function stopListening(message = 'כבוי') {
+  session++;
+  mode = null;
+  clearInterval(timer2);
+  stream?.getTracks().forEach(t => t.stop());
+  context?.close().catch(() => {});
+  if (recognizer) { recognizer.onend = null; recognizer.abort(); }
+  stream = context = analyser = recognizer = null;
+  level = 0; reactionRank = 99;
+  $('bar').firstElementChild.style.width = 0;
+  $('sounds').setAttribute('aria-pressed', false);
+  $('words').setAttribute('aria-pressed', false);
+  heard(message);
+  if (chosen === LIVE_MUSIC || chosen === LIVE_VOICE) choose(IDLE);
+}
+const micError = e => ({NotAllowedError: 'אין הרשאה למיקרופון. אשרו אותה בהגדרות האתר ונסו שוב.', NotFoundError: 'לא נמצא מיקרופון.'}[e.name] || 'ההאזנה נכשלה: ' + e.message);
+
+async function listenSounds() {
+  stopListening('טוען את זיהוי הקולות. בפעם הראשונה זה לוקח קצת זמן…');
+  const mine = session;
+  mode = 'sounds';
+  $('sounds').setAttribute('aria-pressed', true);
+  try {
+    if (!navigator.mediaDevices) throw new Error('הדפדפן לא נותן גישה למיקרופון');
+    const ctx = context = new AudioContext({sampleRate: 16000});   // the rate the model was trained on
+    const mic = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}});
+    if (mine !== session) { mic.getTracks().forEach(t => t.stop()); return; }
+    stream = mic;
+    await ctx.resume();
+    if (!classifier) {
+      const {AudioClassifier} = await import('./ai/audio_bundle.mjs');
+      const url = f => new URL('ai/' + f, location.href).href;
+      classifier = await AudioClassifier.createFromOptions(
+        {wasmLoaderPath: url('audio_wasm_internal.js'), wasmBinaryPath: url('audio_wasm_internal.wasm')},
+        {baseOptions: {modelAssetPath: url('yamnet.tflite')}, maxResults: 12, scoreThreshold: .1});
+    }
+    if (mine !== session) return;
+    const source = ctx.createMediaStreamSource(mic), recent = ctx.createAnalyser();
+    analyser = ctx.createAnalyser();
+    recent.fftSize = 16384;
+    analyser.fftSize = 2048;
+    source.connect(recent);
+    source.connect(analyser);
+    mic.getAudioTracks()[0].onended = () => stopListening('המיקרופון נותק.');
+    heard('מקשיב…');
+    await sleep(1000);
+    if (mine !== session) return;
+    let ticks = 0;
+    timer2 = setInterval(() => {
+      recent.getFloatTimeDomainData(wave);
+      let sum = 0;
+      for (let i = wave.length - 1600; i < wave.length; i++) sum += wave[i] ** 2;
+      level = Math.sqrt(sum / 1600);
+      $('bar').firstElementChild.style.width = Math.min(100, level * 500) + '%';
+      if (ticks++ % 5) return;
+      try {
+        const result = classifier.classify(wave.slice(-15600), 16000)[0];   // the last 0.975 s
+        const hit = pickSound(result?.classifications[0]?.categories || []);
+        heard(hit ? 'שומע: ' + hit.name : 'מקשיב…');
+        if (hit) react(hit.target, hit.rank, 2500);
+        else react(IDLE, 99, 4000);
+      } catch (e) { stopListening('זיהוי הקולות נעצר: ' + e.message); }
+    }, 100);
+  } catch (e) {
+    if (mine === session) stopListening(micError(e));
+  }
+}
+
+function listenWords() {
+  stopListening('מפעיל…');
+  const mine = session, Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) return heard('הדפדפן הזה לא מזהה דיבור. נסו ב-Chrome.');
+  mode = 'words';
+  $('words').setAttribute('aria-pressed', true);
+  let failure = null, lastWord = '';
+  const start = () => {
+    const r = recognizer = new Recognition();
+    let used = '';
+    r.lang = 'he-IL';
+    r.continuous = r.interimResults = true;
+    r.onstart = () => heard(lastWord || 'מקשיב למילים…');
+    r.onresult = e => {
+      const text = [...e.results].slice(e.resultIndex).map(x => x[0].transcript).join(' ');
+      const hit = pickWord(text);
+      if (!hit || hit.word + e.resultIndex === used) return;
+      used = hit.word + e.resultIndex;
+      heard(lastWord = 'שמע "' + hit.word + '": ' + hit.name);
+      react(hit.target, 0, 0);
+    };
+    r.onerror = e => { if (!['no-speech', 'aborted'].includes(e.error)) failure = e.error; };
+    // The browser ends each session after a pause, so start a new one.
+    r.onend = () => {
+      if (mine !== session) return;
+      if (failure) return stopListening({'not-allowed': 'אין הרשאה למיקרופון. אשרו אותה בהגדרות האתר ונסו שוב.',
+        network: 'זיהוי מילים צריך אינטרנט.', 'language-not-supported': 'הדפדפן לא מזהה עברית.'}[failure] || 'זיהוי המילים נעצר: ' + failure);
+      setTimeout(() => { if (mine === session) start(); }, 400);
+    };
+    try { r.start(); } catch (e) { stopListening('ההאזנה נכשלה: ' + e.message); }
+  };
+  start();
+  timer2 = setInterval(() => react(IDLE, 99, 8000), 1000);
+}
+$('sounds').onclick = () => mode === 'sounds' ? stopListening() : listenSounds();
+$('words').onclick = () => mode === 'words' ? stopListening() : listenWords();
 
 // ---- Bluetooth. Protocol as documented in github.com/aks3310/glasses-eyes ----
 const SERVICE = '0000fff0-0000-1000-8000-00805f9b34fb';
@@ -246,9 +462,18 @@ function write(ch, data, fast) {
 }
 const send = async (name, value) => write(cmd, await command(name, value));
 
-// Sends only the pixels that differ, 8 of one colour per packet. Spare places in a packet repeat
-// pixels that already have that colour, which repairs any that got lost on the way.
-let repair = 0;
+// Sends the pixels that differ, 8 of one colour per packet. The glasses don't confirm these packets and
+// some get lost, so spare places and spare time go to repeating the pixels that were sent longest ago.
+let sentAt = new Float64Array(W * H), packets = 0;
+async function sendPixels(color, batch) {
+  const p = new Uint8Array(20);
+  p[0] = batch.length * 2 + 3;
+  p.set([1, 3, 5].map(k => parseInt(color.slice(k, k + 2), 16)), 1);
+  batch.forEach((i, n) => { p[4 + n * 2] = i % W; p[5 + n * 2] = Math.floor(i / W); });
+  await write(pixels, p, ++packets % 6 !== 0);   // every sixth waits for an answer, so the glasses keep up
+  batch.forEach(i => { shown[i] = color; sentAt[i] = packets; });
+}
+const oldest = color => shown.map((c, i) => i).filter(i => shown[i] === color).sort((a, b) => sentAt[a] - sentAt[b]);
 async function paint() {
   if (!ready || busy) return;
   busy = true;
@@ -262,22 +487,18 @@ async function paint() {
         const color = goal[first], batch = [];
         for (let i = first; i < goal.length && batch.length < 8; i++)
           if (goal[i] === color && shown[i] !== color) batch.push(i);
-        for (let k = 0; k < goal.length && batch.length < 8; k++) {
-          repair = (repair + 1) % goal.length;
-          if (goal[repair] === color && shown[repair] === color) batch.push(repair);
-        }
-        const p = new Uint8Array(20);
-        p[0] = batch.length * 2 + 3;
-        p.set([1, 3, 5].map(k => parseInt(color.slice(k, k + 2), 16)), 1);
-        batch.forEach((i, n) => { p[4 + n * 2] = i % W; p[5 + n * 2] = Math.floor(i / W); });
-        await write(pixels, p, true);
-        batch.forEach(i => { shown[i] = color; });
+        if (batch.length < 8) batch.push(...oldest(color).filter(i => goal[i] === color).slice(0, 8 - batch.length));
+        await sendPixels(color, batch);
         await sleep(8);
       }
       if (item !== chosen) continue;
       if (told !== item) { told = item; say('מוצג על המשקפיים: ' + item.name); }
-      if (!item.ms) break;
-      while (ready && now === goal) await sleep(10);
+      // Until the picture changes, keep repeating it: fast for two rounds, then slowly.
+      for (let k = 0; ready && now === goal && item === chosen; k++) {
+        const color = shown[sentAt.indexOf(Math.min(...sentAt))];
+        await sendPixels(color, oldest(color).slice(0, 8));
+        await sleep(k < 130 ? 8 : 100);
+      }
     }
   } catch (e) {
     if (ready) say('השליחה נכשלה: ' + e.message);
