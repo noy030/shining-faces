@@ -14,6 +14,7 @@ h1{font-size:26px;margin:20px 0 8px}
 canvas{display:block;width:100%;background:#17171f;border-radius:10px}
 #big{border-radius:14px}
 button{font:inherit;color:inherit;background:#262633;border:1px solid #44445a;border-radius:10px;min-height:46px;padding:8px 14px;cursor:pointer}
+[hidden]{display:none!important}
 button:focus-visible{outline:3px solid #35e6ff;outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
 #connect{background:#35e6ff;color:#06222a;border-color:#35e6ff;font-weight:700}
@@ -80,7 +81,7 @@ dd{margin:0;color:#c8c8d8}
 <div class="listen"><h2>תמונות</h2><div id="images" class="numbers"></div></div>
 <div class="listen"><h2>אנימציות</h2><div id="movies" class="numbers"></div></div>
 <small><b>שמירה למשקפיים:</b> הפרצוף או האנימציה שבחרתם נשמרים במשקפיים ורצים בלי הטלפון, בקצב איטי יותר. השמירה מחליפה ציורי DIY ששמורים בהם.</small>
-<small><b>מצב כיס:</b> מסך שחור שחסום למגע, כדי שההאזנה והאנימציות ימשיכו כשהטלפון בכיס. לא לוחצים על כפתור הכיבוי, כי נעילה עוצרת את הדף.</small>
+<small id="lock"><b>מצב כיס:</b> מסך שחור שחסום למגע, כדי שההאזנה והאנימציות ימשיכו כשהטלפון בכיס. לא לוחצים על כפתור הכיבוי, כי נעילה עוצרת את הדף.</small>
 <small>דף לא רשמי. הוא שולח רק פקודות ציור, בהירות ושמירה, ולא נוגע בתוכנה של המשקפיים.</small>
 </main>
 <div id="dark" hidden><p>מצב כיס פועל<br>לחיצה ארוכה ליציאה</p></div>
@@ -604,6 +605,7 @@ function stopListening(message = 'כבוי') {
   $('sounds').setAttribute('aria-pressed', false);
   $('words').setAttribute('aria-pressed', false);
   heard(message);
+  if (!ready && !wanted) awake?.release().catch(() => {});
   if (chosen === LIVE_MUSIC || chosen === LIVE_VOICE) choose(IDLE);
 }
 const micError = e => ({NotAllowedError: 'אין הרשאה למיקרופון. אשרו אותה בהגדרות האתר ונסו שוב.', NotFoundError: 'לא נמצא מיקרופון.'}[e.name] || 'ההאזנה נכשלה: ' + e.message);
@@ -995,6 +997,10 @@ $('light').oninput = () => {
   clearTimeout(timer);
   timer = setTimeout(() => { if (ready) send('LIGHT', +$('light').value).catch(e => say('שינוי הבהירות נכשל: ' + e.message)); }, 150);
 };
+if (window.ShiningApp) {   // inside the Android app
+  $('pocket').hidden = true;
+  $('lock').textContent = 'אפשר לנעול את הטלפון: האנימציות וההאזנה ממשיכות ברקע, ומופיעה על כך התראה.';
+}
 choose(ITEMS[0]);
 </script>
 </body></html>
