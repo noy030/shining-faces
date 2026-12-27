@@ -33,6 +33,10 @@ small{color:#b4b4c6;display:block;margin-top:16px;font-size:14px}
 .listen button[aria-pressed=true]{background:#35e6ff;color:#06222a;border-color:#35e6ff;font-weight:700}
 #bar{height:8px;border-radius:4px;background:#262633;margin-top:10px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#35e6ff}
+details{margin-top:10px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#35e6ff}
+dt{font-weight:700;margin-top:10px}
+dd{margin:0;color:#c8c8d8}
 .numbers{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px;margin-top:10px}
 .numbers button{padding:4px}
 .listen small{margin-top:10px}
@@ -62,6 +66,7 @@ small{color:#b4b4c6;display:block;margin-top:16px;font-size:14px}
   <div id="bar"><i></i></div>
   <p id="heard" aria-live="polite">כבוי</p>
   <small>קולות (צחוק, מוזיקה, צעקה, חתול ועוד) מזוהים בטלפון עצמו והשמע לא נשלח לשום מקום. מילים מזוהות על ידי שירות הדפדפן, שבדרך כלל שולח את השמע לגוגל, לכן כדאי ליידע את מי שמסביב.</small>
+  <details><summary>אילו מילים מזוהות?</summary><dl id="list"></dl></details>
 </section>
 <h2>אנימציות</h2>
 <div id="anims" class="grid"></div>
@@ -496,29 +501,51 @@ const SOUNDS = [
   ['מוזיקה', .3, /^music$|singing/i, LIVE_MUSIC],
   ['דיבור', .3, /speech|conversation|narration/i, LIVE_VOICE]
 ];
-// Words, matched by their beginning after an optional one-letter prefix.
+// Words and phrases, separated by commas. A word also matches with an ending or with one or two letters before it.
+// = means this exact word, ! means only when it is all that was said, and more than one word is a phrase.
 const WORDS = [
-  ['אהבה', 'אוהב אהבה אהבת נשיק מתוק love', item('לב פועם')],
-  ['שמחה', 'חחח מצחיק צחוק שמח כיף יופי happy', item('שמח', 'faces')],
-  ['עצב', 'עצוב בוכה לבכות חבל מסכן sad', item('דמעות זולגות')],
-  ['כעס', 'כועס עצבני שונא אויב מלחמה תקוף התקפ angry', item('מבט זועם', 'faces')],
-  ['מוות', 'מוות הרוג נהרג הרגתי =מת =מתה =מתים dead', item('נוקאאוט', 'faces')],
-  ['תקלה', 'תקלה שגיאה באג נתקע error', item('תקלה מהבהבת')],
-  ['סריקה', 'סריק סורק סרוק חפש רובוט אנדרואיד scan', item('סורק זז')],
-  ['פריצה', 'האקר פריצה לפרוץ מטריקס סיסמ hack', item('גשם דיגיטלי')],
-  ['עייפות', 'עייף סוללה לישון battery', item('סוללה נגמרת')],
-  ['היפנוזה', 'היפנו מהופנט תירדם', item('היפנוזה')],
-  ['התלהבות', 'וואו מדהים מטורף כוכב wow', item('מסונוור', 'faces')],
-  ['סוד', 'סוד בדיחה סתם', item('קריצה', 'faces')],
-  ['חתול', 'חתול מיאו cat', item('עיני חתול', 'faces')],
-  ['מוזיקה', 'מוזיק =שיר =שירים מסיב לרקוד', item('אקולייזר')],
-  ['כסף', 'כסף עשיר מיליון', item('עיני כסף', 'faces')],
-  ['אש', '=אש שריפה נשרף לשרוף', item('אש')],
-  ['בלבול', '=למה מבולבל מוזר', item('מבולבל', 'faces')],
-  ['סערה', 'ברק ברקים סערה', item('ברקים', 'faces')],
-  ['המתנה', 'חכה חכי רגע שנייה טוען', item('טוען')],
-  ['חיפוש', 'איפה תסתכל תראה לאן', item('מסתכל לצדדים')]
-];
+  ['אהבה', 'אוהב, אהבה, אהבת, אוהבים, מאוהב, נשיק, תנשק, חיבוק, תחבק, מתוק, חמוד, מותק, =נשמה, =לב, =לאב, love', item('לב פועם')],
+  ['יופי', 'יפה, יפהפ, מהמם, מהממת, חתיך, חתיכה, סקסי, רומנטי, =דייט', item('משקפי לבבות', 'faces')],
+  ['שמחה', 'חחח, חהח, מצחיק, צחוק, צוחק, קורע, =שמח, =שמחה, =שמחים, =כיף, כיפי, =יופי, מזל טוב, יום הולדת, איזה כיף, תודה רבה, happy', item('שמח', 'faces')],
+  ['עצב', 'עצוב, עצב, בוכה, בוכים, לבכות, בכיתי, דמעות, =חבל, מסכן, מתגעגע, געגוע, סליחה, מצטער, אכזב, מאוכזב, נשבר לי, sad', item('דמעות זולגות')],
+  ['כעס', 'כועס, עצבני, מעצבן, עצבים, שונא, שנאה, =אויב, =אויבים, מלחמה, להילחם, קרב, תקוף, התקפה, להתקיף, תתקפו, נקמה, בוגד, שקרן, תסתום, שתוק, תשתוק, תעזוב אותי, עוף מפה, angry', item('מבט זועם', 'faces')],
+  ['מוות', '=מוות, הרוג, נהרג, =הרג, הרגתי, הרגת, להרוג, =מת, =מתה, =מתים, =מתנו, גופה, רצח, לרצוח, הפסדתי, הפסדנו, נגמר המשחק, dead', item('נוקאאוט', 'faces')],
+  ['פציעה', 'פצוע, פציעה, =דם, רופא, חובש, תחבושת, ריפוי, לרפא, אמבולנס, בית חולים, דופק', item('דופק')],
+  ['תקלה', 'תקלה, תקלות, שגיאה, שגיאות, =באג, =באגים, נתקע, קורס, קרס, התרסק, לא עובד, התקלקל, מקולקל, וירוס, error', item('תקלה מהבהבת')],
+  ['סריקה', 'סריקה, סורק, סרוק, חפש, מחפש, =מטרה, =מטרות, זיהוי, אנדרואיד, scan', item('סורק זז')],
+  ['רובוט', 'רובוט, מכונה, מכונות, =מחשב, בינה מלאכותית', item('רובוט מקולקל', 'faces')],
+  ['פריצה', 'האקר, האקינג, פריצה, לפרוץ, פרצתי, מטריקס, סיסמה, סיסמא, =קוד, =קודים, הצפנה, =שרת, hack', item('גשם דיגיטלי')],
+  ['סוללה', 'סוללה, בטריה, מטען, לטעון, חשמל, battery', item('סוללה נגמרת')],
+  ['שינה', 'עייף, עייפה, לישון, ישנתי, נרדם, נרדמתי, משעמם, שיעמום, =מיטה, לילה טוב, לך לישון', item('ישנוני', 'faces')],
+  ['לילה', 'ירח, =לילה, =הלילה, =חושך, חלומות', item('ירח וכוכב', 'faces')],
+  ['היפנוזה', 'היפנוזה, היפנוט, מהופנט, תירדם, תירגע, תקשיב לקולי, תסתכל לי בעיניים', item('היפנוזה')],
+  ['התלהבות', 'וואו, =וואה, מדהים, מדהימה, מטורף, מטורפת, אדיר, אלוהים, לא יאומן, wow', item('WOW', 'faces')],
+  ['קסם', 'קסם, קסמים, קסום, כישוף, לכשף, מכשף, =לחש, שיקוי, כוכב, משאלה', item('כוכבים מנצנצים')],
+  ['ניצחון', 'ניצחון, ניצחנו, ניצחתי, מנצח, אלוף, אליפות, =כבוד, כל הכבוד', item('כוכבים ממוסגרים', 'faces')],
+  ['מלוכה', '=מלך, =מלכה, מלכות, מלכים, נסיך, נסיכה, =כתר, ממלכה, הוד מעלתך', item('כתרים', 'faces')],
+  ['הפתעה', 'הפתעה, מופתע, הפתעת, נבהל, הבהלת, פחד, מפחיד, מפחד, הצילו, אמאלה, =זהירות, מה קרה, מה זה היה', item('מופתע', 'faces')],
+  ['מגניב', 'מגניב, =קול, קולי, סטייל, =תותח, תותחית, אחלה, סבבה, =שמש, בוקר טוב', item('משקפי שמש', 'faces')],
+  ['סוד', '=סוד, =סודי, =סודות, בדיחה, צחקתי איתך, סתם צחקתי, !סתם, =היי, =אהלן, מה נשמע', item('קריצה', 'faces')],
+  ['שיגעון', 'משוגע, השתגע, שיגעון, שיכור, =בירה, =יין, וודקה, סחרחורת, מסוחרר', item('פוזל', 'faces')],
+  ['חתול', 'חתול, חתלתול, מיאו, cat', item('עיני חתול ממצמצות')],
+  ['חיות', 'כלב, כלבלב, גור, גורים, =כפה, ללטף', item('כפות חתול', 'faces')],
+  ['מוזיקה', 'מוזיקה, =שיר, =שירים, =השיר, מסיבה, מסיבות, לרקוד, רוקד, ריקוד, תגביר, =קצב', item('אקולייזר')],
+  ['צבעים', '=קשת, קשת בענן, צבעוני, =צבעים, חד קרן, גאווה', item('קשת בענן')],
+  ['משחק', '=כדור, כדורים, כדורגל, כדורסל, תזרוק, תתפוס', item('כדורים קופצים')],
+  ['גועל', 'מגעיל, גועל, איכס, =פיכס, סליים, מסריח, =רעל, הקאתי, להקיא', item('סליים נוזל')],
+  ['כסף', '=כסף, =הכסף, =עשיר, =עשירה, מיליון, מיליונר, =שקל, שקלים, דולר, =מחיר', item('עיני כסף', 'faces')],
+  ['אוצר', 'יהלום, יהלומים, אוצר, תכשיט, =זהב, =טבעת, קריסטל, =אבן חן', item('יהלום', 'faces')],
+  ['אש', '=אש, שריפה, נשרף, לשרוף, להבות, בוער, =מדורה, דרקון', item('אש')],
+  ['סערה', '=ברק, ברקים, =רעם, רעמים, סערה, התחשמל', item('ברקים', 'faces')],
+  ['פרחים', '=פרח, פרחים, =ורד, ורדים, =אביב, =גינה', item('פרחים', 'faces')],
+  ['בלבול', '=למה, מבולבל, בלבול, =מוזר, =מוזרה, לא הבנתי, לא מבין, לא מבינה, מה זאת אומרת, אין לי מושג, !מה', item('מבולבל', 'faces')],
+  ['לארפ', 'לארפ, =לרפ, לארפים, =דמות, =הדמות, מנחה, תחפושת, מתחילים לשחק, מחוץ לדמות, בתוך הדמות, larp', item('LARP', 'faces')],
+  ['פרידה', '=ביי, =בי, להתראות, ביי ביי, נתראה, הולך הביתה, הולכת הביתה, bye', item('BYE', 'faces')],
+  ['הסכמה', '!כן, !נכון, !בטח, !ברור, !בסדר, !אוקיי, !אוקי, !מסכים, !מסכימה, בטח שכן, ברור שכן', item('כן', 'faces')],
+  ['סירוב', '!לא, !ממש לא, !אסור, !די, בשום אופן, בחיים לא, אין מצב, לא נכון, לא מסכים, לא מסכימה', item('לא', 'faces')],
+  ['המתנה', '!רגע, !חכה, !חכי, !שנייה, !שניה, רגע אחד, חכה רגע, חכי רגע, תן לי רגע, =טוען, loading', item('טוען')],
+  ['חיפוש', '!איפה, !לאן, איפה אתה, איפה את, איפה זה, תסתכל שם, תראה שם, מי שם, מישהו שם, מסתכלים עליי', item('מסתכל לצדדים')]
+].map(([name, list, target]) => [name, list.split(', '), target]);
 const heard = t => { if ($('heard').textContent !== t) $('heard').textContent = t; };
 
 let mode = null, session = 0, classifier, timer2, recognizer, reactedAt = 0, reactionRank = 99;
@@ -537,14 +564,26 @@ function pickSound(categories) {
     if (best >= min) return {name, target, rank};
   }
 }
-function pickWord(text) {
-  const spoken = text.toLowerCase().split(/[^א-תa-z]+/).filter(Boolean).slice(-6).reverse();
-  for (const w of spoken) for (const [name, list, target] of WORDS)
-    for (const stem of list.split(' ')) {
-      const exact = stem[0] === '=', plain = [w, w.replace(/^[והש]/, '')];
-      const forms = exact ? plain : [...plain, w.replace(/^[והבלמשכתאני]{1,2}/, ''), w.slice(1)];
-      if (forms.some(f => exact ? f === stem.slice(1) : f.startsWith(stem))) return {name, target, word: w};
-    }
+const PREFIX = /^[והבלמשכתאני]/;
+function wordMatches(w, stem) {
+  if (stem[0] === '=') return w === stem.slice(1) || (/^[והש]/.test(w) && w.slice(1) === stem.slice(1));
+  if (w.startsWith(stem)) return true;
+  if (/^כש.{4}/.test(w)) w = w.slice(2);
+  if (w.startsWith(stem)) return true;
+  const one = PREFIX.test(w) ? w.slice(1) : '', two = PREFIX.test(one) ? one.slice(1) : '';
+  return (one.length > 2 && one.startsWith(stem)) || (two.length > 2 && two.startsWith(stem));
+}
+// Looks at the last words said. A phrase wins over a single word, and then the latest word wins.
+function pickWord(text, final = true) {
+  const said = text.toLowerCase().split(/[^א-תa-z]+/).filter(Boolean), last = said.slice(-7), whole = said.join(' ');
+  let best = null;
+  const offer = (name, target, word, rank) => { if (!best || rank > best.rank) best = {name, target, word, rank}; };
+  for (const [name, stems, target] of WORDS) for (const stem of stems) {
+    if (stem[0] === '!') { if (final && whole === stem.slice(1)) offer(name, target, whole, 200); }
+    else if (stem.includes(' ')) { if ((' ' + last.join(' ') + ' ').includes(' ' + stem + ' ')) offer(name, target, stem, 100); }
+    else last.forEach((w, i) => { if (wordMatches(w, stem)) offer(name, target, w, i + stem.length / 100); });
+  }
+  return best;
 }
 
 function stopListening(message = 'כבוי') {
@@ -627,10 +666,12 @@ function listenWords() {
     let used = '';
     r.lang = 'he-IL';
     r.continuous = r.interimResults = true;
+    r.maxAlternatives = 3;   // when unsure, the browser also gives its second and third guess
     r.onstart = () => heard(lastWord || 'מקשיב למילים…');
     r.onresult = e => {
-      const text = [...e.results].slice(e.resultIndex).map(x => x[0].transcript).join(' ');
-      const hit = pickWord(text);
+      const fresh = [...e.results].slice(e.resultIndex), final = fresh.every(x => x.isFinal);
+      let hit = pickWord(fresh.map(x => x[0].transcript).join(' '), final);
+      if (!hit && final) for (const x of fresh) for (const guess of [...x].slice(1)) hit ||= pickWord(guess.transcript);
       if (!hit || hit.word + e.resultIndex === used) return;
       used = hit.word + e.resultIndex;
       heard(lastWord = 'שמע "' + hit.word + '": ' + hit.name);
@@ -648,6 +689,12 @@ function listenWords() {
   };
   start();
   timer2 = setInterval(() => react(IDLE, 99, 8000), 1000);
+}
+for (const [, stems, target] of WORDS) {
+  const dt = document.createElement('dt'), dd = document.createElement('dd');
+  dt.textContent = target.name;
+  dd.textContent = stems.map(t => t[0] === '!' ? t.slice(1) + ' (לבד)' : t.replace('=', '')).join(', ');
+  $('list').append(dt, dd);
 }
 $('sounds').onclick = () => mode === 'sounds' ? stopListening() : listenSounds();
 $('words').onclick = () => mode === 'words' ? stopListening() : listenWords();
