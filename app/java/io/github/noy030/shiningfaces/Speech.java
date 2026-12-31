@@ -72,7 +72,7 @@ class Speech implements RecognitionListener {
   private void watch() {
     if (!on || !busy) return;
     long now = SystemClock.elapsedRealtime();
-    if (recorder != null && (gotText ? now - changed > 1000 || now - began > 40000 : now - began > 20000 && recorder.loudTime() > 3000)) {
+    if (recorder != null && (gotText ? now - changed > (recorder.quietTime() > 700 ? 1200 : 3000) || now - began > 40000 : now - began > 20000 && recorder.loudTime() > 3000)) {
       if (!gotText) { strike(); roundOver(); dropEngine(); again(100); return; }
       recorder.disconnect();
       engine.stopListening();
@@ -191,7 +191,13 @@ class Speech implements RecognitionListener {
 
   @Override public void onReadyForSpeech(Bundle b) { main.removeCallbacks(stuck); }
   @Override public void onPartialResults(Bundle b) { words(b, false); }
-  @Override public void onResults(Bundle b) { words(b, true); roundOver(); again(20); }
+  @Override public void onResults(Bundle b) {
+    List<String> t = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+    if (t == null || t.isEmpty() || t.get(0) == null || t.get(0).trim().isEmpty()) { closeRound(); return; }   // it sometimes ends with nothing new
+    words(b, true);
+    roundOver();
+    again(20);
+  }
 
   @Override public void onError(int code) {
     if (!on || !busy) return;
@@ -239,6 +245,8 @@ class Speech implements RecognitionListener {
     private OutputStream sink;
     private int loud;
     private float gain = 2;
+    private double recent = .02;       // how loud it was lately
+    private volatile long spoke = 0;
 
     @SuppressLint("MissingPermission") void start() throws IOException {
       File test = new File(app.getFilesDir(), "speech.pcm");   // only the test build on the emulator has this
@@ -274,7 +282,9 @@ class Speech implements RecognitionListener {
         byte[] out = new byte[CHUNK * 2];
         for (int i = 0; i < CHUNK; i++) { int v = (int) (in[i] * Math.max(1, gain)); v = Math.max(-32768, Math.min(32767, v)); out[2 * i] = (byte) v; out[2 * i + 1] = (byte) (v >> 8); }
         synchronized (waiting) {
+          recent = Math.max(level, recent * .96);
           if (level > .008) loud += 100;
+          if (level > Math.max(.006, recent * .3)) spoke = SystemClock.elapsedRealtime();
           waiting.add(out);
           if (waiting.size() > 40) waiting.poll();
           waiting.notifyAll();
@@ -315,6 +325,7 @@ class Speech implements RecognitionListener {
       synchronized (waiting) { old = sink; sink = null; }
       try { if (old != null) old.close(); } catch (IOException e) { /* closed already */ }
     }
+    long quietTime() { return SystemClock.elapsedRealtime() - spoke; }
     int loudTime() { synchronized (waiting) { return loud; } }
     void close() { open = false; synchronized (waiting) { waiting.notifyAll(); } disconnect(); }
   }

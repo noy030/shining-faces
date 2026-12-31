@@ -28,7 +28,7 @@ for voice, lang in (('en', 'en-US'), ('he', 'he-IL')):
     js("OUT.length=0; T0=Date.now()")
     js(f"$('words').click(); recognizer.lang; NativeApp.call(0,'listen',JSON.stringify({{lang:'{lang}'}}))")
     if voice == 'he': adb('input', 'keyevent', '26')
-    time.sleep(28)
+    time.sleep(34)
     print(f'--- {voice}:', js("$('heard').textContent + ' | ' + $('said').textContent + ' | ' + $('engine').textContent"))
     for line in js('OUT') or []: print('   ', line[:330])
     js("$('words').click()")
