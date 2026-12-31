@@ -24,6 +24,8 @@ class Speech implements RecognitionListener {
   private SpeechRecognizer engine;
   private int which = 0, round = 0, strikes = 0, offline = 0, deaf = 0;
   private boolean on, busy, gotText, everText, own = Build.VERSION.SDK_INT >= 33;
+  private List<String> last = new ArrayList<>();
+  private long began, changed;
   private String lang, problem = "";
   private Recorder recorder;
 
@@ -51,7 +53,7 @@ class Speech implements RecognitionListener {
   /** Google's own recogniser first: the default one on some phones, such as Samsung's, may not know Hebrew. */
   private void findEngines() {
     engines.clear();
-    String[] order = {"com.google.android.googlequicksearchbox", "com.google.android.tts", "com.google.android.as"};
+    String[] order = {"com.google.android.tts", "com.google.android.googlequicksearchbox"};
     List<ResolveInfo> all = app.getPackageManager().queryIntentServices(new Intent(RecognitionService.SERVICE_INTERFACE), 0);
     for (String p : order) for (ResolveInfo r : all) if (r.serviceInfo.packageName.equals(p)) engines.add(new ComponentName(p, r.serviceInfo.name));
     for (ResolveInfo r : all) Log.i("Shining", "speech engine " + r.serviceInfo.packageName + "/" + r.serviceInfo.name);
@@ -64,6 +66,29 @@ class Speech implements RecognitionListener {
 
   private final Runnable begin = this::begin;
   private final Runnable stuck = () -> { problem = "לא ענה"; Log.w("Shining", "speech engine does not answer"); strike(); dropEngine(); again(300); };
+
+  /** With handed-over sound the recogniser never decides that a sentence is over, so this does. */
+  private final Runnable watch = this::watch;
+  private void watch() {
+    if (!on || !busy) return;
+    long now = SystemClock.elapsedRealtime();
+    if (recorder != null && (gotText ? now - changed > 1000 || now - began > 40000 : now - began > 20000 && recorder.loudTime() > 3000)) {
+      if (!gotText) { strike(); roundOver(); dropEngine(); again(100); return; }
+      recorder.disconnect();
+      engine.stopListening();
+      main.postDelayed(closeRound, 1200);
+      return;
+    }
+    main.postDelayed(watch, 100);
+  }
+  private final Runnable closeRound = this::closeRound;
+  private void closeRound() {   // no final answer came: the latest guess is the answer
+    if (!on || !busy) return;
+    if (!last.isEmpty()) tell("result", last, true, null);
+    roundOver();
+    if (engine != null) engine.cancel();
+    again(50);
+  }
 
   private void again(int ms) { main.removeCallbacks(begin); if (on) main.postDelayed(begin, ms); }
 
@@ -90,6 +115,10 @@ class Speech implements RecognitionListener {
     } else quiet();
     busy = true;
     gotText = false;
+    last = new ArrayList<>();
+    began = changed = SystemClock.elapsedRealtime();
+    main.removeCallbacks(watch);
+    main.postDelayed(watch, 200);
     round++;
     engine.startListening(ask);
     main.postDelayed(stuck, 6000);
@@ -111,15 +140,24 @@ class Speech implements RecognitionListener {
     if (recorder != null) { recorder.close(); recorder = null; }
     dropEngine();
   }
-  private void strike() { if (recorder != null && !everText && ++strikes >= 2) ownFailed(); }
+  // Two rounds with sound and no text: try the next engine, and after the last one let it record by itself.
+  private void strike() {
+    if (recorder == null || everText || ++strikes < 2) return;
+    strikes = 0;
+    if (which + 1 < engines.size()) { which++; dropEngine(); } else { which = 0; ownFailed(); }
+  }
 
   private void dropEngine() {
     main.removeCallbacks(stuck);
+    main.removeCallbacks(watch);
+    main.removeCallbacks(closeRound);
     busy = false;
     if (engine != null) { engine.destroy(); engine = null; }
   }
   private void roundOver() {
     main.removeCallbacks(stuck);
+    main.removeCallbacks(watch);
+    main.removeCallbacks(closeRound);
     busy = false;
     if (recorder != null) recorder.disconnect();
   }
@@ -136,7 +174,7 @@ class Speech implements RecognitionListener {
         .put("final", last).put("error", error).put("round", round));
     } catch (JSONException e) { /* not possible */ }
   }
-  private void words(Bundle b, boolean last) {
+  private void words(Bundle b, boolean ended) {
     if (!on || !busy) return;
     List<String> texts = new ArrayList<>();
     List<String> given = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
@@ -145,7 +183,10 @@ class Speech implements RecognitionListener {
     gotText = everText = true;
     offline = deaf = 0;
     problem = "";
-    tell("result", texts, last, null);
+    if (!ended && !last.isEmpty() && texts.get(0).equals(last.get(0))) return;
+    changed = SystemClock.elapsedRealtime();
+    last = texts;
+    tell("result", texts, ended, null);
   }
 
   @Override public void onReadyForSpeech(Bundle b) { main.removeCallbacks(stuck); }
@@ -159,7 +200,7 @@ class Speech implements RecognitionListener {
     Log.i("Shining", "speech round " + round + " ended, code " + code + (loud ? ", there was sound" : ""));
     switch (code) {
       case SpeechRecognizer.ERROR_NO_MATCH: case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
-        if (loud && !gotText) strike();
+        if (gotText) tell("result", last, true, null); else if (loud) strike();
         again(20);
         break;
       case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: over("not-allowed"); break;
@@ -233,7 +274,7 @@ class Speech implements RecognitionListener {
         byte[] out = new byte[CHUNK * 2];
         for (int i = 0; i < CHUNK; i++) { int v = (int) (in[i] * Math.max(1, gain)); v = Math.max(-32768, Math.min(32767, v)); out[2 * i] = (byte) v; out[2 * i + 1] = (byte) (v >> 8); }
         synchronized (waiting) {
-          if (level > .015) loud += 100;
+          if (level > .008) loud += 100;
           waiting.add(out);
           if (waiting.size() > 40) waiting.poll();
           waiting.notifyAll();
