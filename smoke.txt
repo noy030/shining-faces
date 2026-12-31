@@ -1,0 +1,46 @@
+url https://shining-faces.invalid/ | items 49 | browser Mozilla/5.0 (Linux; Android 17; sdk_gphone64_x86_64 Build/CE4A.260930.018; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/149.0.7827.5 Mobile Safari/537.36
+aes 9dd90e66e39a3cc320be9e45d7bca9f8
+connect: לא נבחר מכשיר.
+sounds: מקשיב… | classifier True
+ticks in 5 s, screen on: 50
+screen: mWakefulness=Asleep
+mWakefulness=0
+ticks in 60 s, screen locked: 601 | still listening: sounds מקשיב… | mic live muted false | hidden False
+en -rw-r--r-- 1 u0_a237 u0_a237 395444 2026-12-31 18:41 files/speech.pcm
+--- en: שמע "cat": חתול | נאמר: song where is the cat this is a wonderful day | מנוע: tts · הקלטה: רציפה
+    0.0 {"type":"start","texts":[],"final":false,"round":0}
+    0.0 {"type":"info","texts":[],"final":false,"error":"מנוע: tts · הקלטה: רציפה","round":1}
+    0.0 {"type":"start","texts":[],"final":false,"round":1}
+    0.0 {"type":"info","texts":[],"final":false,"error":"מנוע: tts · הקלטה: רציפה","round":2}
+    3.3 {"type":"result","texts":["hello"],"final":false,"round":2}
+    3.4 {"type":"result","texts":["hello my"],"final":false,"round":2}
+    3.6 {"type":"result","texts":["hello my friend"],"final":false,"round":2}
+    4.4 {"type":"result","texts":["hello my friend I"],"final":false,"round":2}
+    4.6 {"type":"result","texts":["hello my friend I love"],"final":false,"round":2}
+    5.1 {"type":"result","texts":["hello my friend I love this"],"final":false,"round":2}
+    5.3 {"type":"result","texts":["hello my friend I love this song"],"final":false,"round":2}
+    6.5 {"type":"result","texts":["hello my friend I love this song where"],"final":false,"round":2}
+    6.5 {"type":"result","texts":["hello my friend I love this song where is"],"final":false,"round":2}
+    6.5 {"type":"result","texts":["hello my friend I love this song where is the"],"final":false,"round":2}
+    7.0 {"type":"result","texts":["hello my friend I love this song where is the cat"],"final":false,"round":2}
+    8.5 {"type":"result","texts":["hello my friend I love this song where is the cat this"],"final":false,"round":2}
+    8.5 {"type":"result","texts":["hello my friend I love this song where is the cat this is"],"final":false,"round":2}
+    8.9 {"type":"result","texts":["hello my friend I love this song where is the cat this is a"],"final":false,"round":2}
+    9.0 {"type":"result","texts":["hello my friend I love this song where is the cat this is a wonderful"],"final":false,"round":2}
+    9.1 {"type":"result","texts":["hello my friend I love this song where is the cat this is a wonderful day","hello my friend I love this song where is the cut this is a wonderful day","hello my friend I love this song where is the cart this is a wonderful day"],"final":false,"round":2}
+    10.4 {"type":"result","texts":["hello my friend I love this song where is the cat this is a wonderful day","hello my friend I love this song where is the cut this is a wonderful day","hello my friend I love this song where is the cart this is a wonderful day"],"final":true,"round":2}
+    10.5 {"type":"info","texts":[],"final":false,"error":"מנוע: tts · הקלטה: רציפה","round":3}
+he -rw-r--r-- 1 u0_a237 u0_a237 551622 2026-12-31 18:41 files/speech.pcm
+--- he: שמע "כן": הסכמה | נאמר: שלום | מנוע: tts · הקלטה: רציפה
+    0.0 {"type":"start","texts":[],"final":false,"round":3}
+    0.0 {"type":"info","texts":[],"final":false,"error":"מנוע: tts · הקלטה: רציפה","round":4}
+    0.0 {"type":"start","texts":[],"final":false,"round":4}
+    0.0 {"type":"info","texts":[],"final":false,"error":"מנוע: tts · הקלטה: רציפה","round":5}
+    4.6 {"type":"result","texts":["כן"],"final":false,"round":5}
+    5.9 {"type":"result","texts":["כן"],"final":true,"round":5}
+    6.0 {"type":"info","texts":[],"final":false,"error":"מנוע: tts · הקלטה: רציפה","round":6}
+    10.0 {"type":"result","texts":["שלום"],"final":false,"round":6}
+    13.1 {"type":"result","texts":["שלום"],"final":true,"round":6}
+    13.2 {"type":"info","texts":[],"final":false,"error":"מנוע: tts · הקלטה: רציפה","round":7}
+--- microphone: מקשיב למילים… | מנוע: tts · הקלטה: רציפה
+['0.1 {"type":"start","texts":[],"final":false,"round":7}', '0.1 {"type":"info","texts":[],"final":false,"error":"מנוע: tts · הקלטה: רציפה","round":8}']

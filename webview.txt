@@ -1,0 +1,4 @@
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 149.0.7827.5)
+  Minimum targetSdkVersion: 33
+  Minimum WebView version code: 782700509

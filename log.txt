@@ -1,0 +1,110 @@
+12-31 18:38:46.976  1715  2301 W chromium: [1231/183846.976441:WARNING:net/dns/dns_config_service_android.cc:69] Failed to read DnsConfig.
+12-31 18:39:08.017  2168  2441 W chbox:googleapp: Verification of org.chromium.net.ExperimentalUrlRequest$Builder m1.it.newUrlRequestBuilder(java.lang.String, org.chromium.net.UrlRequest$Callback, java.util.concurrent.Executor) took 314.589ms (19.07 bytecodes/s) (0B arena alloc)
+12-31 18:39:09.103  2168  3606 W chromium: [1231/183909.103792:WARNING:components/cronet/url_request_context_config.cc:806] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-31 18:39:09.103  2168  3606 W chromium: 
+12-31 18:39:15.219  3936  3972 D nativeloader: Load /data/app/~~Ais22ZB9GnTZydlCb1Zghw==/com.android.chrome-NFrLHkUSxUTA2xBYky2aSQ==/Chrome.apk!/lib/x86_64/libchromium_android_linker.so using class loader ns clns-10 (caller=/data/app/~~Ais22ZB9GnTZydlCb1Zghw==/com.android.chrome-NFrLHkUSxUTA2xBYky2aSQ==/Chrome.apk): ok
+12-31 18:39:16.512  4011  4011 D nativeloader: Load /data/app/~~nFJ9h-fcM_UCSpVSBIxztg==/com.google.android.webview-iEdb6JlpaYvhHvnV8BwQ9g==/WebViewGoogle.apk!/lib/x86_64/libwebviewchromium.so using class loader ns clns-10 (caller=/data/app/~~nFJ9h-fcM_UCSpVSBIxztg==/com.google.android.webview-iEdb6JlpaYvhHvnV8BwQ9g==/WebViewGoogle.apk): ok
+12-31 18:39:16.514  4011  4011 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-10 (caller=/data/app/~~nFJ9h-fcM_UCSpVSBIxztg==/com.google.android.webview-iEdb6JlpaYvhHvnV8BwQ9g==/WebViewGoogle.apk): ok
+12-31 18:39:16.523  4011  4061 I chromium: [1231/183916.523488:INFO:android_webview/browser/variations/variations_seed_loader.cc:67] Failed to open file for reading.: No such file or directory (2)
+12-31 18:39:16.523  4011  4061 I chromium: [1231/183916.523700:INFO:android_webview/browser/variations/variations_seed_loader.cc:67] Failed to open file for reading.: No such file or directory (2)
+12-31 18:39:16.625  4011  4074 W chromium: [WARNING:net/dns/dns_config_service_android.cc:69] Failed to read DnsConfig.
+12-31 18:39:16.634  4011  4011 W chromium: [WARNING:android_webview/browser/network_service/net_helpers.cc:137] HTTP Cache size is: 20971520
+12-31 18:39:16.693  4094  4094 I Zygote  : Process 4094 created for io.github.noy030.shiningfaces:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-31 18:39:16.706   653   683 I ActivityManager: Start proc 4094:io.github.noy030.shiningfaces:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for bound-service {io.github.noy030.shiningfaces/org.chromium.content.app.SandboxedProcessService0:0}
+12-31 18:39:16.834  4094  4094 I cr_WebViewApkApp: version=149.0.7827.5 (782700509) minSdkVersion=29 processName=io.github.noy030.shiningfaces:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 splits=<none>
+12-31 18:39:16.991  4094  4112 W chromium: [WARNING:content/child/runtime_features.cc:544] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+12-31 18:39:16.993  4094  4112 W chromium: [WARNING:content/child/runtime_features.cc:569] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+12-31 18:39:16.993  4094  4112 W chromium: [WARNING:content/child/runtime_features.cc:590] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+12-31 18:39:17.041  4094  4123 I chromium: [INFO:third_party/skia/src/ports/SkFontMgr_android_parser.cpp:724] [SkFontMgr Android Parser] '/product/etc/fonts_customization.xml' could not be opened
+12-31 18:39:17.041  4094  4123 I chromium: 
+12-31 18:39:17.474  4011  4011 I 30.shiningfaces: hiddenapi: Accessing hidden field Landroid/graphics/Bitmap;->mNativePtr:J (runtime_flags=0, domain=platform, api=unsupported) from Lcom/android/webview/chromium/WebViewChromium; (domain=app, TargetSdkVersion=34) using JNI: allowed
+12-31 18:39:18.694  1429  1991 W .gms.persistent: Long monitor contention with owner highpool[10] (3661) at org.chromium.net.ExperimentalCronetEngine cwub.b(android.content.Context)(:com.google.android.gms@263237038@26.32.37 (260800-975129007):60) waiters=0 in org.chromium.net.ExperimentalCronetEngine cwub.b(android.content.Context) for 1.191s
+12-31 18:39:19.099   653   683 I ActivityManager: Start proc 4206:com.google.android.webview:webview_service/u0a173 for bound-service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-31 18:39:31.570  1579  3372 W gle.android.gms: Verification of void org.chromium.net.impl.CronetBidirectionalStream.start() took 130.989ms (1320.72 bytecodes/s) (0B arena alloc)
+12-31 18:39:32.134  1579  4339 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@aed6588
+12-31 18:39:44.086  4094  4112 I chromium: [INFO:media/base/audio_latency.cc:142] audioHardwareBufferSize = 4360
+12-31 18:39:48.012  4011  4011 I Shining : Graph successfully started running. (1802)
+12-31 18:39:49.208  4011  4011 I Shining : INFO: Created TensorFlow Lite XNNPACK delegate for CPU. (1835)
+12-31 18:39:55.393  2320  4796 W chromium: [1231/183955.392946:WARNING:components/cronet/url_request_context_config.cc:806] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-31 18:39:55.393  2320  4796 W chromium: 
+12-31 18:40:47.440  4011  4011 I Shining : Connecting to 'https://odml.pa.googleapis.com/v1/log' violates the following Content Security Policy directive: "connect-src 'self'". The action has been blocked. (1)
+12-31 18:40:47.441  4011  4011 I Shining : Fetch API cannot load https://odml.pa.googleapis.com/v1/log. Refused to connect because it violates the document's Content Security Policy. (1)
+12-31 18:41:14.460  4011  4011 I Shining : speech engine com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSpeechRecognitionService
+12-31 18:41:14.460  4011  4011 I Shining : speech engine com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService
+12-31 18:41:14.467  4011  4011 I Shining : speech engine com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSpeechRecognitionService
+12-31 18:41:14.467  4011  4011 I Shining : speech engine com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService
+12-31 18:41:14.623  2748  5454 W chromium: [1231/184114.623049:WARNING:components/cronet/url_request_context_config.cc:780] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-31 18:41:14.623  2748  5454 W chromium: 
+12-31 18:41:24.875  2748  5454 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@13c14e8
+12-31 18:41:48.476  2748  2748 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@321d373
+12-31 18:41:48.641  4011  4011 I Shining : speech engine com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSpeechRecognitionService
+12-31 18:41:48.641  4011  4011 I Shining : speech engine com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService
+12-31 18:41:48.668  4011  4011 I Shining : speech engine com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSpeechRecognitionService
+12-31 18:41:48.668  4011  4011 I Shining : speech engine com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService
+12-31 18:41:54.550  2748  5454 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@64d0dcb
+12-31 18:42:01.763  2748  5454 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@e11ab33
+12-31 18:42:22.712  2748  2748 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@9e0f79b
+12-31 18:42:22.773  4011  4011 W Shining : stay
+12-31 18:42:22.773  4011  4011 W Shining : android.app.ForegroundServiceStartNotAllowedException: startForegroundService() not allowed: service io.github.noy030.shiningfaces/.KeepAlive
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.app.ForegroundServiceStartNotAllowedException$1.createFromParcel(ForegroundServiceStartNotAllowedException.java:55)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.app.ForegroundServiceStartNotAllowedException$1.createFromParcel(ForegroundServiceStartNotAllowedException.java:51)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.os.Parcel.readParcelableInternal(Parcel.java:5262)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.os.Parcel.readParcelable(Parcel.java:5243)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3371)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.os.Parcel.createException(Parcel.java:3360)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.os.Parcel.readException(Parcel.java:3343)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.os.Parcel.readException(Parcel.java:3287)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.app.IActivityManager$Stub$Proxy.startService(IActivityManager.java:6705)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.app.ContextImpl.startServiceCommon(ContextImpl.java:2288)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.app.ContextImpl.startForegroundService(ContextImpl.java:2263)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.content.ContextWrapper.startForegroundService(ContextWrapper.java:888)
+12-31 18:42:22.773  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity.stay(MainActivity.java:107)
+12-31 18:42:22.773  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity.lambda$handle$2$io-github-noy030-shiningfaces-MainActivity(MainActivity.java:90)
+12-31 18:42:22.773  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity$5.run(D8$$SyntheticClass:0)
+12-31 18:42:22.773  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity.need(MainActivity.java:114)
+12-31 18:42:22.773  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity.handle(MainActivity.java:90)
+12-31 18:42:22.773  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity.-$$Nest$mhandle(MainActivity.java:0)
+12-31 18:42:22.773  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity$1.lambda$call$0$io-github-noy030-shiningfaces-MainActivity$1(MainActivity.java:47)
+12-31 18:42:22.773  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity$1$0.run(D8$$SyntheticClass:0)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.os.Handler.handleCallback(Handler.java:1080)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.os.Handler.dispatchMessageImpl(Handler.java:135)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.os.Handler.dispatchMessage(Handler.java:126)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.os.Looper.loopOnce(Looper.java:285)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.os.Looper.loop(Looper.java:390)
+12-31 18:42:22.773  4011  4011 W Shining : 	at android.app.ActivityThread.main(ActivityThread.java:9884)
+12-31 18:42:22.773  4011  4011 W Shining : 	at java.lang.reflect.Method.invoke(Native Method)
+12-31 18:42:22.773  4011  4011 W Shining : 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+12-31 18:42:22.773  4011  4011 W Shining : 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:906)
+12-31 18:42:22.774  4011  4011 I Shining : speech engine com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiSpeechRecognitionService
+12-31 18:42:22.774  4011  4011 I Shining : speech engine com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService
+12-31 18:42:22.797  4011  4011 W Shining : stay
+12-31 18:42:22.797  4011  4011 W Shining : android.app.ForegroundServiceStartNotAllowedException: startForegroundService() not allowed: service io.github.noy030.shiningfaces/.KeepAlive
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.app.ForegroundServiceStartNotAllowedException$1.createFromParcel(ForegroundServiceStartNotAllowedException.java:55)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.app.ForegroundServiceStartNotAllowedException$1.createFromParcel(ForegroundServiceStartNotAllowedException.java:51)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.os.Parcel.readParcelableInternal(Parcel.java:5262)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.os.Parcel.readParcelable(Parcel.java:5243)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3371)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.os.Parcel.createException(Parcel.java:3360)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.os.Parcel.readException(Parcel.java:3343)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.os.Parcel.readException(Parcel.java:3287)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.app.IActivityManager$Stub$Proxy.startService(IActivityManager.java:6705)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.app.ContextImpl.startServiceCommon(ContextImpl.java:2288)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.app.ContextImpl.startForegroundService(ContextImpl.java:2263)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.content.ContextWrapper.startForegroundService(ContextWrapper.java:888)
+12-31 18:42:22.797  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity.stay(MainActivity.java:107)
+12-31 18:42:22.797  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity.$r8$lambda$hPdaCWJRVrZJ2u3yOTh5j5HyJRQ(MainActivity.java:0)
+12-31 18:42:22.797  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity$7.run(D8$$SyntheticClass:0)
+12-31 18:42:22.797  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity.need(MainActivity.java:114)
+12-31 18:42:22.797  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity.handle(MainActivity.java:94)
+12-31 18:42:22.797  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity.-$$Nest$mhandle(MainActivity.java:0)
+12-31 18:42:22.797  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity$1.lambda$call$0$io-github-noy030-shiningfaces-MainActivity$1(MainActivity.java:47)
+12-31 18:42:22.797  4011  4011 W Shining : 	at io.github.noy030.shiningfaces.MainActivity$1$0.run(D8$$SyntheticClass:0)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.os.Handler.handleCallback(Handler.java:1080)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.os.Handler.dispatchMessageImpl(Handler.java:135)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.os.Handler.dispatchMessage(Handler.java:126)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.os.Looper.loopOnce(Looper.java:285)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.os.Looper.loop(Looper.java:390)
+12-31 18:42:22.797  4011  4011 W Shining : 	at android.app.ActivityThread.main(ActivityThread.java:9884)
+12-31 18:42:22.797  4011  4011 W Shining : 	at java.lang.reflect.Method.invoke(Native Method)
+12-31 18:42:22.797  4011  4011 W Shining : 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+12-31 18:42:22.797  4011  4011 W Shining : 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:906)
