@@ -42,6 +42,9 @@ dt{font-weight:700;margin-top:10px}
 dd{margin:0;color:#c8c8d8}
 .numbers{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px;margin-top:10px}
 .numbers button{padding:4px}
+#said:empty,#engine:empty{display:none}
+#said{color:#c8c8d8}
+#engine{color:#8a8a9c;font-size:13px}
 .listen small{margin-top:10px}
 </style>
 </head>
@@ -69,6 +72,8 @@ dd{margin:0;color:#c8c8d8}
   </div>
   <div id="bar"><i></i></div>
   <p id="heard" aria-live="polite">כבוי</p>
+  <p id="said"></p>
+  <p id="engine"></p>
   <small>קולות (צחוק, מוזיקה, צעקה, חתול ועוד) מזוהים בטלפון עצמו והשמע לא נשלח לשום מקום. מילים מזוהות על ידי שירות הדפדפן, שבדרך כלל שולח את השמע לגוגל, לכן כדאי ליידע את מי שמסביב.</small>
   <details><summary>אילו מילים מזוהות?</summary><dl id="list"></dl></details>
 </section>
@@ -605,6 +610,7 @@ function stopListening(message = 'כבוי') {
   $('sounds').setAttribute('aria-pressed', false);
   $('words').setAttribute('aria-pressed', false);
   heard(message);
+  $('said').textContent = $('engine').textContent = '';
   if (!ready && !wanted) awake?.release().catch(() => {});
   if (chosen === LIVE_MUSIC || chosen === LIVE_VOICE) choose(IDLE);
 }
@@ -677,12 +683,18 @@ function listenWords() {
     r.continuous = r.interimResults = true;
     r.maxAlternatives = 3;   // when unsure, the browser also gives its second and third guess
     r.onstart = () => heard(lastWord || 'מקשיב למילים…');
-    r.onresult = e => {
-      const fresh = [...e.results].slice(e.resultIndex), final = fresh.every(x => x.isFinal);
+    r.onresult = e => take([...e.results].slice(e.resultIndex), e.resultIndex);
+    r.onheard = e => take(e.results, e.resultIndex);   // from the Android app
+    r.oninfo = t => { $('engine').textContent = t; };
+    r.ontrouble = t => heard(t);
+    r.onlevel = v => { $('bar').firstElementChild.style.width = Math.min(100, v * 100) + '%'; };
+    const take = (fresh, part) => {
+      $('said').textContent = 'נאמר: ' + fresh.map(x => x[0].transcript).join(' ').split(' ').slice(-10).join(' ');
+      const final = fresh.every(x => x.isFinal);
       let hit = pickWord(fresh.map(x => x[0].transcript).join(' '), final);
       if (!hit && final) for (const x of fresh) for (const guess of [...x].slice(1)) hit ||= pickWord(guess.transcript);
-      if (!hit || hit.word + e.resultIndex === used) return;
-      used = hit.word + e.resultIndex;
+      if (!hit || hit.word + part === used) return;
+      used = hit.word + part;
       heard(lastWord = 'שמע "' + hit.word + '": ' + hit.name);
       react(hit.target, 0, 0);
     };

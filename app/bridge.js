@@ -53,16 +53,19 @@
     start() { speaking = this; NativeApp.call(0, 'listen', JSON.stringify({lang: this.lang})); }
     abort() { if (speaking === this) speaking = null; NativeApp.call(0, 'hush', '{}'); }
   };
-  on.speech = ({type, texts, final, error}) => {
+  on.speech = ({type, texts, final, error, round}) => {
     const r = speaking;
     if (!r) return;
     if (type === 'start') r.onstart?.();
     if (type === 'error') r.onerror?.({error});
+    if (type === 'info') r.oninfo?.(error);
+    if (type === 'trouble') r.ontrouble?.(error);
     if (type === 'result' && texts.length) {
       const result = texts.map(transcript => ({transcript}));
       result.isFinal = final;
-      r.onresult?.({resultIndex: 0, results: [result]});
+      r.onheard?.({resultIndex: round, results: [result]});   // the app restarts by itself; round tells the parts apart
     }
     if (type === 'end') { speaking = null; r.onend?.(); }
   };
+  on.level = value => speaking?.onlevel?.(+value);
 })();

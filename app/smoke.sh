@@ -5,6 +5,10 @@ mkdir -p results
 adb install -g debug.apk
 adb logcat -c
 adb shell dumpsys webviewupdate | head -4 > results/webview.txt
+sudo apt-get install -y -qq espeak-ng ffmpeg > /dev/null 2>&1
+say() { espeak-ng -v "$1" -s 130 -w s.wav "$2" && ffmpeg -v error -y -i s.wav -af "adelay=1500,apad=pad_dur=3" -ar 16000 -ac 1 -f s16le "$1.pcm"; adb push "$1.pcm" "/data/local/tmp/$1.pcm" > /dev/null; adb shell chmod 644 "/data/local/tmp/$1.pcm"; }
+say en "hello my friend. I love this song. Where is the cat? This is a wonderful day."
+say he "שלום חבר. אני אוהב אותך. יש פה שריפה. איפה החתול?"
 adb shell am start -W -n $P/.MainActivity
 sleep 12
 adb exec-out screencap -p > results/open.png
